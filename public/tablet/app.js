@@ -2480,7 +2480,7 @@
     var recentlyWoken = now - S.lastInteract < Math.max(1, (st.sleep && st.sleep.wakeMinutes) || 2) * 60000;
     if (sleeping && !recentlyWoken) { showSaver(st.sleep.mode || 'clock'); return; }
     var idleMs = (st.screensaver.idleMinutes || 10) * 60000;
-    if (!sleeping && st.screensaver.enabled && S.data.photos.length && now - S.lastInteract > idleMs && S.page !== 'photos') { showSaver('photos'); return; }
+    if (!sleeping && st.screensaver.enabled && S.data.photos.length && now - S.lastInteract > idleMs) { showSaver('photos'); return; }
     if (S.saverMode && S.saverMode !== 'photos' && !sleeping) hideSaver();
   }
 
@@ -2498,15 +2498,17 @@
   }
 
   var lastDay = todayStr(), lastMinute = -1;
+  // Each step is kept apart, so a problem in one (on any page) can't stop the others.
+  function safely(fn) { try { fn(); } catch (e) { if (window.console) console.log('Prisma Sky: ' + (e && e.message)); } }
   setInterval(function () {
-    slideTick(false);
+    safely(function () { slideTick(false); });
     var d = new Date();
     if (d.getMinutes() !== lastMinute) {
       lastMinute = d.getMinutes();
-      tick();
-      checkSaver();
-      if (S.data && settings().theme.mode === 'auto') applyTheme();
-      if (S.page === 'calendar' && S.cal.view === 'day' && d.getMinutes() % 5 === 0) requestRender();
+      safely(tick);
+      safely(checkSaver);
+      safely(function () { if (S.data && settings().theme.mode === 'auto') applyTheme(); });
+      safely(function () { if (S.page === 'calendar' && S.cal.view === 'day' && d.getMinutes() % 5 === 0) requestRender(); });
     }
     if (todayStr() !== lastDay) {
       lastDay = todayStr();
@@ -2518,6 +2520,8 @@
   }, 1000);
 
   setInterval(function () { if (haVisible()) haCams(false); }, 10000);
+  // The screensaver and sleep get their own check too, whatever page is showing.
+  setInterval(function () { safely(checkSaver); }, 15000);
   function poll() {
     req('GET', '/api/version', null, function (err, d) {
       if (err) {

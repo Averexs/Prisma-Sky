@@ -4,6 +4,14 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.18.1 — 2026-12-13
+
+### Fixed
+- **The screensaver starts on any page,** not only Home.
+  - It now has its own check every 15 seconds, separate from the once-a-minute page refresh.
+  - The page refresh's steps are also kept apart, so a problem refreshing one page can't stop the screensaver, the night-time sleep, the clocks or dark mode.
+  - The Photos page no longer skips the screensaver.
+
 ## 1.18.0 — 2026-12-13
 
 ### Added
