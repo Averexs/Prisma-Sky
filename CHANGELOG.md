@@ -4,6 +4,11 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.18.0 — 2026-12-13
+
+### Added
+- The clock widget has an **Alignment** setting: Left (as before), Center or Right. Find it in **Admin → Home layout**: select the clock and change it under Widget settings. The time, date and greeting line up together.
+
 ## 1.17.0 — 2026-12-12
 
 ### Added

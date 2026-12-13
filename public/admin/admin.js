@@ -547,7 +547,7 @@ function settingsPage(c, title, lead, fields, keyMap) {
 
 // ---------------------------------------------------------------- widget catalog
 const WIDGETS = {
-  clock: { icon: '🕒', name: 'Clock', size: [4, 2], fields: [{ k: 'showDate', l: 'Show date', t: 'checkbox', def: true }, { k: 'greeting', l: 'Show greeting', t: 'checkbox', def: true }, { k: 'name', l: 'Greeting name', ph: 'Smith family' }, { k: 'size', l: 'Size multiplier', t: 'number', def: 1, step: 0.1, min: 0.3, max: 3 }] },
+  clock: { icon: '🕒', name: 'Clock', size: [4, 2], fields: [{ k: 'showDate', l: 'Show date', t: 'checkbox', def: true }, { k: 'greeting', l: 'Show greeting', t: 'checkbox', def: true }, { k: 'name', l: 'Greeting name', ph: 'Smith family' }, { k: 'align', l: 'Alignment', t: 'select', def: 'left', o: [['left', 'Left'], ['center', 'Center'], ['right', 'Right']] }, { k: 'size', l: 'Size multiplier', t: 'number', def: 1, step: 0.1, min: 0.3, max: 3 }] },
   weather: { icon: '⛅', name: 'Weather', size: [4, 2], fields: [{ k: 'days', l: 'Forecast days', t: 'number', def: 4, min: 0, max: 6 }, { k: 'showLocation', l: 'Show location name', t: 'checkbox', def: true }] },
   agenda: { icon: '🗓️', name: 'Agenda', size: [4, 5], fields: [{ k: 'title', l: 'Title', def: 'Coming Up' }, { k: 'days', l: 'Days to show', t: 'number', def: 3, min: 1, max: 30 }, { k: 'memberId', l: 'Only for', t: 'select', o: () => memberOpts('Everyone') }, { k: 'hidePast', l: 'Hide finished events', t: 'checkbox', def: true }] },
   minical: { icon: '📅', name: 'Month calendar', size: [4, 4], fields: [{ k: 'title', l: 'Title (blank = month name)' }] },

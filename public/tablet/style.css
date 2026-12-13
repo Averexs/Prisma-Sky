@@ -137,6 +137,8 @@ body.portrait .home.flow .widget { position: relative; float: left; }
 .w-clock .ampm { font-size: 0.35em; font-weight: 700; margin-left: 0.15em; color: var(--muted); letter-spacing: 0; }
 .w-clock .date { font-weight: 700; color: var(--muted); margin-top: 0.4rem; }
 .w-clock .greet { font-weight: 700; margin-top: 0.25rem; }
+.w-clock.al-center { align-items: center; text-align: center; }
+.w-clock.al-right { align-items: flex-end; text-align: right; }
 
 /* weather */
 .w-weather { padding: 0.8rem 1rem; }

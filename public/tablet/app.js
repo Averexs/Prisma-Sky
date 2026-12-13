@@ -443,7 +443,8 @@
     var fs = Math.min((box.w - rem() * 2.4) / (is24() ? 3.1 : 3.9), (box.h - rem() * 1.5) / (lines + 0.25)) * (o.size || 1);
     fs = Math.max(rem() * 2, Math.round(fs));
     var sub = Math.max(rem(), Math.round(fs * 0.24));
-    return '<div class="card w-clock">' +
+    var al = o.align === 'center' || o.align === 'right' ? ' al-' + o.align : '';
+    return '<div class="card w-clock' + al + '">' +
       '<div class="time" style="font-size:' + fs + 'px"><span class="js-time">' + c.t + '</span><span class="ampm js-ampm">' + c.ap + '</span></div>' +
       (o.showDate !== false ? '<div class="date js-date" style="font-size:' + sub + 'px">' + fmtDateLong(new Date()) + '</div>' : '') +
       (hello ? '<div class="greet" style="font-size:' + Math.round(sub * 0.85) + 'px">' + esc(hello) + '</div>' : '') + '</div>';
