@@ -3031,10 +3031,27 @@
   var BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
   // Smooth video straight from go2rtc (built into Frigate) when it's set up and the
   // browser can play it; otherwise Home Assistant's picture stream below.
+  // How this screen shows live camera video:
+  //  'video'    go2rtc's player (smooth, but the screen has to decode H.264 video)
+  //  'pictures' a picture stream the server shrinks to the screen (light on old iPads and the Pi 3)
+  // Automatic picks pictures where video can't play or would stutter; ?live=video|pictures|auto sets it per screen.
+  function haLiveMode() {
+    var pick = '';
+    try {
+      var m = /[?&]live=(video|pictures|auto)/.exec(location.search);
+      if (m) { if (m[1] === 'auto') localStorage.removeItem('ps_live'); else localStorage.setItem('ps_live', m[1]); }
+      pick = localStorage.getItem('ps_live') || '';
+    } catch (e) {}
+    if (pick === 'video' || pick === 'pictures') return pick;
+    if (!(window.MediaSource || window.ManagedMediaSource)) return 'pictures';          // old iPads
+    // Raspberry Pi 3 and similar: ARM Linux with 1 GB of memory decodes video in software
+    if (/arm|aarch64/i.test(navigator.platform || '') && /Linux/i.test(navigator.userAgent) && (navigator.deviceMemory || 1) <= 1) return 'pictures';
+    return 'video';
+  }
   function haGo2rtc(id) {
     var live = haInfo().live;
     if (!live || !live.url) return '';
-    if (!(window.MediaSource || window.ManagedMediaSource)) return '';                 // old iPads
+    if (haLiveMode() !== 'video') return '';
     if (location.protocol === 'https:' && live.url.indexOf('http:') === 0) return '';   // browsers block http inside https
     var name = (live.streams && live.streams[id]) || id.replace(/^camera\./, '');
     return live.url.replace(/\/+$/, '') + '/stream.html?src=' + encodeURIComponent(name) + '&mode=mse';
@@ -3058,8 +3075,9 @@
       img.style.display = 'none'; tag.style.display = 'none'; snap.style.display = ''; snap.setAttribute('data-cam', id);
       HAS.liveTimer = setInterval(function () { if (!document.hidden) haCams(true); }, 2000);
     };
-    var w = Math.min(1920, Math.round((box.offsetWidth || 800) * (window.devicePixelRatio || 1)));
-    img.src = '/api/ha/camera/' + encodeURIComponent(id) + '/live?w=' + w + '&t=' + Date.now();
+    // sized to the screen, up to 1280 pixels wide, so slower screens only decode what they show
+    var w = Math.min(1280, Math.round((box.offsetWidth || 800) * (window.devicePixelRatio || 1)));
+    img.src = '/api/ha/camera/' + encodeURIComponent(id) + '/live?w=' + w + '&fps=15&t=' + Date.now();
     // the server ends a stream after 10 minutes; reconnect while the sheet is still open
     HAS.liveRenew = setTimeout(function () { if (S.modal && S.modal.haE === id && !S.saverMode && !document.hidden) haLive(id); else haLiveStop(); }, 9 * 60 * 1000);
   }

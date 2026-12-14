@@ -518,8 +518,9 @@ async function cameraStream(id, req, res) {
   const c = cfg();
   if (!c.url || !c.token) return res.status(502).end();
   const width = Math.max(240, Math.min(1920, parseInt(req.query.w, 10) || 960));
+  const minGap = 1000 / Math.max(2, Math.min(20, parseInt(req.query.fps, 10) || 15)); // frames per second, at most
   const ctl = new AbortController();
-  let done = false, latest = null, sending = false, sent = 0;
+  let done = false, latest = null, sending = false, sent = 0, lastSent = 0;
   liveCount++;
   const finish = () => { if (done) return; done = true; liveCount--; clearTimeout(cap); ctl.abort(); try { res.end(); } catch (e) {} };
   const cap = setTimeout(finish, LIVE_MAX_MS); // the tablet reopens it if it's still showing
@@ -531,6 +532,10 @@ async function cameraStream(id, req, res) {
     sending = true;
     try {
       while (latest && !done) {
+        // keep to the frame rate; frames that arrive meanwhile replace each other, so the newest one goes out
+        const wait = minGap - (Date.now() - lastSent);
+        if (wait > 0) { await new Promise(r => setTimeout(r, wait)); if (!latest || done) break; }
+        lastSent = Date.now();
         let jpg = latest; latest = null;
         if (sharp) {
           try { jpg = await sharp(jpg).resize(width, width, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer(); } catch (e) {}
@@ -548,8 +553,16 @@ async function cameraStream(id, req, res) {
   }
 
   try {
-    const r = await fetch(c.url.replace(/\/+$/, '') + '/api/camera_proxy_stream/' + id, { headers: { Authorization: 'Bearer ' + c.token }, signal: ctl.signal });
+    // Source: go2rtc (Frigate) sends every frame when it's set up; Home Assistant only sends a
+    // couple of snapshots a second for Frigate cameras, so it's the fallback.
+    let r = null;
+    const g2 = c.live && c.live.url && req.query.src !== 'ha' ? c.live.url.replace(/\/+$/, '') + '/api/stream.mjpeg?src=' + encodeURIComponent((c.live.streams || {})[id] || id.replace(/^camera\./, '')) : '';
+    if (g2) {
+      try { r = await fetch(g2, { signal: ctl.signal }); if (!r.ok || !r.body) r = null; } catch (e) { if (done) return finish(); r = null; }
+    }
+    if (!r) r = await fetch(c.url.replace(/\/+$/, '') + '/api/camera_proxy_stream/' + id, { headers: { Authorization: 'Bearer ' + c.token }, signal: ctl.signal });
     if (!r.ok || !r.body) { if (!res.headersSent) res.status(502); return finish(); }
+    res.setHeader('X-Prisma-Source', g2 && r.url && r.url.indexOf('/api/stream.mjpeg') >= 0 ? 'go2rtc' : 'homeassistant');
     res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace; boundary=' + B, 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'close' });
     if (res.socket) res.socket.setNoDelay(true);
     // pull whole JPEGs out of the stream: from a start marker (FFD8) to the next part's boundary or end marker

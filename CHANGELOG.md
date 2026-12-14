@@ -4,6 +4,16 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.20.0 — 2026-12-14
+
+### Changed
+- **Smooth camera live view on old iPads and the Raspberry Pi 3.**
+  - With go2rtc set up (**Admin → Smart Home → Smooth live video**), these screens now get go2rtc's full-speed picture stream: up to 15 frames a second, shrunk by the server to the size of the screen.
+  - Before, old iPads fell back to Home Assistant, which only sends about 2 pictures a second for Frigate cameras. The Pi 3 had to decode full video in software.
+  - Screens that play video well still get go2rtc's video player.
+- Prisma Sky picks the method for each screen automatically. Add `?live=video` or `?live=pictures` to a screen's dashboard address to choose, or `?live=auto` to go back to automatic.
+- If go2rtc doesn't have a camera's stream, the picture stream falls back to Home Assistant as before.
+
 ## 1.19.1 — 2026-12-14
 
 ### Fixed
