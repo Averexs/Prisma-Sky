@@ -300,3 +300,9 @@ input.bad { border-color: var(--danger, #d33) !important; box-shadow: 0 0 0 3px 
 .win-info .hint { font-size: 12px; color: var(--muted); }
 .win-info .win-url { font-weight: 700; font-size: 13px; word-break: break-all; margin: 2px 0 6px; user-select: all; }
 .win-info .btn { margin-top: 6px; }
+.g2-cam { padding: 10px 0; border-top: 1px solid var(--line, #e5e7eb); }
+.g2-name { font-weight: 700; margin-bottom: 4px; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface2, #eef0f5); color: var(--muted); margin-left: 6px; vertical-align: middle; }
+.pill.ok { background: #e3f6e8; color: #1f7a3a; }
+.g2-help { margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--surface2, #f4f5f8); }
+.g2-yaml { background: #1b1d24; color: #e8eaf0; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; overflow-x: auto; margin: 8px 0; white-space: pre; }

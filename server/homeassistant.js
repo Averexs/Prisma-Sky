@@ -512,6 +512,26 @@ async function cameraImage(id, width) {
 let liveCount = 0;
 const LIVE_MAX = 4, LIVE_MAX_MS = 10 * 60 * 1000;
 function indexOfBuf(buf, needle, from) { return buf.indexOf(needle, from || 0); }
+// go2rtc's stream names, for finding each camera's picture stream (cached a minute)
+let g2names = { at: 0, base: '', names: [] };
+async function go2rtcNames(base) {
+  if (g2names.base === base && Date.now() - g2names.at < 60000) return g2names.names;
+  let names = [];
+  try { const r = await fetch(base + '/api/streams', { signal: AbortSignal.timeout(4000) }); if (r.ok) names = Object.keys((await r.json()) || {}); } catch (e) {}
+  g2names = { at: Date.now(), base, names };
+  return names;
+}
+// go2rtc only sends a picture stream (MJPEG) for streams that are MJPEG, so H.264 cameras need a
+// converted one in Frigate's config (e.g. front_porch_mjpeg: "ffmpeg:front_porch#video=mjpeg").
+// Automatic looks for "<stream>_mjpeg"; the admin can pick one, or "ha" for Home Assistant.
+function pictureStreamName(live, id, names) {
+  const set = ((live && live.pictures) || {})[id];
+  if (set === 'ha') return '';
+  if (set) return set;
+  const video = ((live && live.streams) || {})[id] || id.replace(/^camera\./, '');
+  return [video + '_mjpeg', id.replace(/^camera\./, '') + '_mjpeg'].find(n => names.includes(n)) || '';
+}
+
 async function cameraStream(id, req, res) {
   if (!isEntityId(id) || domainOf(id) !== 'camera' || !allowedSet().has(id)) return res.status(403).end();
   if (liveCount >= LIVE_MAX) return res.status(503).end();
@@ -519,10 +539,9 @@ async function cameraStream(id, req, res) {
   if (!c.url || !c.token) return res.status(502).end();
   const width = Math.max(240, Math.min(1920, parseInt(req.query.w, 10) || 960));
   const minGap = 1000 / Math.max(2, Math.min(20, parseInt(req.query.fps, 10) || 15)); // frames per second, at most
-  const ctl = new AbortController();
-  let done = false, latest = null, sending = false, sent = 0, lastSent = 0;
+  let done = false, latest = null, sending = false, lastSent = 0, source = '', upstream = null;
   liveCount++;
-  const finish = () => { if (done) return; done = true; liveCount--; clearTimeout(cap); ctl.abort(); try { res.end(); } catch (e) {} };
+  const finish = () => { if (done) return; done = true; liveCount--; clearTimeout(cap); if (upstream) upstream.abort(); try { res.end(); } catch (e) {} };
   const cap = setTimeout(finish, LIVE_MAX_MS); // the tablet reopens it if it's still showing
   req.on('close', finish);
 
@@ -541,52 +560,74 @@ async function cameraStream(id, req, res) {
           try { jpg = await sharp(jpg).resize(width, width, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer(); } catch (e) {}
         }
         if (done) break;
+        if (!res.headersSent) {
+          res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace; boundary=' + B, 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', 'X-Prisma-Source': source, Connection: 'close' });
+          if (res.socket) res.socket.setNoDelay(true);
+        }
         const ok = res.write(Buffer.concat([Buffer.from('--' + B + '\r\nContent-Type: image/jpeg\r\nContent-Length: ' + jpg.length + '\r\n\r\n'), jpg, Buffer.from('\r\n')]));
-        sent++;
         if (!ok) await new Promise(r => {
           // wait for the screen to catch up, or to go away — and remove whichever listener didn't fire
-          const done = () => { res.off('drain', done); res.off('close', done); r(); };
-          res.on('drain', done); res.on('close', done);
+          const go = () => { res.off('drain', go); res.off('close', go); r(); };
+          res.on('drain', go); res.on('close', go);
         });
       }
     } finally { sending = false; }
   }
 
-  try {
-    // Source: go2rtc (Frigate) sends every frame when it's set up; Home Assistant only sends a
-    // couple of snapshots a second for Frigate cameras, so it's the fallback.
-    let r = null;
-    const g2 = c.live && c.live.url && req.query.src !== 'ha' ? c.live.url.replace(/\/+$/, '') + '/api/stream.mjpeg?src=' + encodeURIComponent((c.live.streams || {})[id] || id.replace(/^camera\./, '')) : '';
-    if (g2) {
-      try { r = await fetch(g2, { signal: ctl.signal }); if (!r.ok || !r.body) r = null; } catch (e) { if (done) return finish(); r = null; }
-    }
-    if (!r) r = await fetch(c.url.replace(/\/+$/, '') + '/api/camera_proxy_stream/' + id, { headers: { Authorization: 'Bearer ' + c.token }, signal: ctl.signal });
-    if (!r.ok || !r.body) { if (!res.headersSent) res.status(502); return finish(); }
-    res.setHeader('X-Prisma-Source', g2 && r.url && r.url.indexOf('/api/stream.mjpeg') >= 0 ? 'go2rtc' : 'homeassistant');
-    res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace; boundary=' + B, 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'close' });
-    if (res.socket) res.socket.setNoDelay(true);
-    // pull whole JPEGs out of the stream: from a start marker (FFD8) to the next part's boundary or end marker
+  // Read whole JPEGs out of an MJPEG response. Returns 'nofirst' if no picture came (in time).
+  // first: { got, timedOut } shared with the caller's timer, which also covers the wait for the response itself.
+  async function relay(r, first) {
     const SOI = Buffer.from([0xff, 0xd8]), EOI = Buffer.from([0xff, 0xd9]);
     const m = /boundary="?([^";]+)"?/i.exec(r.headers.get('content-type') || '');
     const bnd = m ? Buffer.from('--' + m[1].replace(/^--/, '')) : null;
     let buf = Buffer.alloc(0);
-    const reader = r.body.getReader();
-    while (!done) {
-      const { value, done: end } = await reader.read();
-      if (end) break;
-      buf = buf.length ? Buffer.concat([buf, Buffer.from(value)]) : Buffer.from(value);
-      for (;;) {
-        const s0 = indexOfBuf(buf, SOI);
-        if (s0 < 0) { buf = buf.slice(Math.max(0, buf.length - 1)); break; }
-        let e0 = -1;
-        if (bnd) { const b0 = indexOfBuf(buf, bnd, s0 + 2); if (b0 >= 0) { e0 = buf.lastIndexOf(EOI, b0); if (e0 < s0) e0 = -1; else e0 += 2; } }
-        else { const x = indexOfBuf(buf, EOI, s0 + 2); if (x >= 0) e0 = x + 2; }
-        if (e0 < 0) { if (s0 > 0) buf = buf.slice(s0); if (buf.length > 8e6) buf = Buffer.alloc(0); break; }
-        latest = buf.slice(s0, e0);
-        buf = buf.slice(e0);
+    try {
+      const reader = r.body.getReader();
+      while (!done) {
+        const { value, done: end } = await reader.read();
+        if (end) break;
+        buf = buf.length ? Buffer.concat([buf, Buffer.from(value)]) : Buffer.from(value);
+        for (;;) {
+          const s0 = buf.indexOf(SOI);
+          if (s0 < 0) { buf = buf.slice(Math.max(0, buf.length - 1)); break; }
+          let e0 = -1;
+          if (bnd) { const b0 = buf.indexOf(bnd, s0 + 2); if (b0 >= 0) { e0 = buf.lastIndexOf(EOI, b0); if (e0 < s0) e0 = -1; else e0 += 2; } }
+          else { const x = buf.indexOf(EOI, s0 + 2); if (x >= 0) e0 = x + 2; }
+          if (e0 < 0) { if (s0 > 0) buf = buf.slice(s0); if (buf.length > 8e6) buf = Buffer.alloc(0); break; }
+          latest = buf.slice(s0, e0); first.got = true;
+          buf = buf.slice(e0);
+        }
+        if (latest) pump();
       }
-      if (latest) pump();
+    } catch (e) { if (first.timedOut) return 'nofirst'; }
+    return first.got ? 'ended' : 'nofirst';
+  }
+
+  try {
+    // 1. go2rtc's picture stream, if this camera has one: every frame, straight from Frigate
+    const live = c.live || {};
+    if (live.url && req.query.src !== 'ha') {
+      const base = live.url.replace(/\/+$/, '');
+      const name = pictureStreamName(live, id, await go2rtcNames(base));
+      if (name && !done) {
+        const ctl = upstream = new AbortController(), first = { got: false, timedOut: false };
+        // go2rtc answers only once it has a picture; give up after 8 seconds without one
+        const t = setTimeout(() => { if (!first.got) { first.timedOut = true; ctl.abort(); } }, 8000);
+        try {
+          const r = await fetch(base + '/api/stream.mjpeg?src=' + encodeURIComponent(name), { signal: ctl.signal });
+          if (r.ok && r.body) { source = 'go2rtc:' + name; if ((await relay(r, first)) !== 'nofirst' || done) { clearTimeout(t); return finish(); } }
+        } catch (e) { if (done) { clearTimeout(t); return finish(); } }
+        clearTimeout(t);
+        console.log('  Live view: go2rtc sent no pictures for "' + name + '", using Home Assistant for ' + id);
+      }
     }
+    // 2. Home Assistant (a couple of pictures a second for Frigate cameras)
+    if (done) return finish();
+    upstream = new AbortController();
+    source = 'homeassistant';
+    const r = await fetch(c.url.replace(/\/+$/, '') + '/api/camera_proxy_stream/' + id, { headers: { Authorization: 'Bearer ' + c.token }, signal: upstream.signal });
+    if (!r.ok || !r.body) { if (!res.headersSent) res.status(502); return finish(); }
+    await relay(r, { got: false, timedOut: false });
   } catch (e) {
     if (!res.headersSent && !done) res.status(502);
   }
@@ -600,6 +641,7 @@ async function go2rtcStreams(url) {
   const r = await fetch(base + '/api/streams', { signal: AbortSignal.timeout(6000) });
   if (!r.ok) throw new Error('go2rtc answered HTTP ' + r.status + '. Check the address and that port 1984 is open on Frigate.');
   const j = await r.json();
+  g2names = { at: Date.now(), base, names: Object.keys(j || {}) };
   return Object.keys(j || {}).sort();
 }
 
@@ -626,6 +668,11 @@ function saveConfig(b) {
   if (b.pin && typeof b.pin === 'object') c.pin = { locks: !!b.pin.locks, garage: !!b.pin.garage, alarm: !!b.pin.alarm };
   if (b.live && typeof b.live === 'object') {
     if (typeof b.live.url === 'string') c.live.url = b.live.url.trim() ? normalizeUrl(b.live.url) : '';
+    if (b.live.pictures && typeof b.live.pictures === 'object') {
+      const out = {};
+      Object.keys(b.live.pictures).forEach(k => { const v = String(b.live.pictures[k] || '').trim(); if (isEntityId(k) && /^[\w.:@-]{1,80}$/.test(v)) out[k] = v; });
+      c.live.pictures = out;
+    }
     if (b.live.streams && typeof b.live.streams === 'object') {
       const out = {};
       Object.keys(b.live.streams).forEach(k => { const v = String(b.live.streams[k] || '').trim(); if (isEntityId(k) && /^[\w.:@-]{1,80}$/.test(v)) out[k] = v; });
@@ -666,6 +713,6 @@ function onChange(f) { changeListeners.push(f); }
 function start() { cfg(); if (configured()) connect(); }
 
 module.exports = {
-  start, connect, probe, publicInfo, snapshot, act, cameraImage, cameraStream, go2rtcStreams, adminConfig, saveConfig, entityList, dashboards, previewDashboard,
+  start, connect, probe, publicInfo, snapshot, act, cameraImage, cameraStream, go2rtcStreams, pictureStreamName, adminConfig, saveConfig, entityList, dashboards, previewDashboard,
   getStatus, layout, refreshLayout, translateLovelace, normalizeUrl, needsPin, onChange, seq: () => seq, units: () => haConfig && haConfig.unit_system
 };

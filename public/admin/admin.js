@@ -923,18 +923,39 @@ SECTIONS.smarthome = async c => {
     return [...new Set(all.filter(e => e && e.indexOf('camera.') === 0))];
   })();
   const showCams = streams => {
-    const live = cf.live || { streams: {} }, box = $('#g2-cams');
+    const live = cf.live || { streams: {} }, box = $('#g2-cams'), list = streams || [];
     if (!camIds.length) { box.innerHTML = '<p class="hint">No cameras on the Smart Home layout yet.</p>'; return; }
-    box.innerHTML = '<p class="hint" style="margin-bottom:6px">Stream for each camera. <b>Automatic</b> uses the stream with the camera’s name. Pick a smaller sub-stream for slow screens like a Raspberry Pi 3.</p>' + camIds.map(id => {
-      const auto = id.replace(/^camera\./, ''), cur = (live.streams || {})[id] || '';
-      const opts = [`<option value="">Automatic (${esc(auto)})</option>`].concat((streams || []).map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`));
-      if (cur && !(streams || []).includes(cur)) opts.push(`<option selected>${esc(cur)}</option>`);
-      return `<label class="f" style="max-width:420px"><span>📷 ${esc(haName(id))}</span><select data-g2cam="${esc(id)}">${opts.join('')}</select></label>`;
+    const videoOf = id => (live.streams || {})[id] || id.replace(/^camera\./, '');
+    const autoPic = id => [videoOf(id) + '_mjpeg', id.replace(/^camera\./, '') + '_mjpeg'].find(n => list.includes(n)) || '';
+    const rows = camIds.map(id => {
+      const cur = (live.streams || {})[id] || '', pcur = (live.pictures || {})[id] || '';
+      const opts = [`<option value="">Automatic (${esc(id.replace(/^camera\./, ''))})</option>`].concat(list.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`));
+      if (cur && !list.includes(cur)) opts.push(`<option selected>${esc(cur)}</option>`);
+      const ap = autoPic(id);
+      const popts = [`<option value="">Automatic (${ap ? esc(ap) : 'Home Assistant'})</option>`, `<option value="ha" ${pcur === 'ha' ? 'selected' : ''}>Home Assistant (a couple of pictures a second)</option>`]
+        .concat(list.map(n => `<option ${n === pcur ? 'selected' : ''}>${esc(n)}</option>`));
+      if (pcur && pcur !== 'ha' && !list.includes(pcur)) popts.push(`<option selected>${esc(pcur)}</option>`);
+      const hasPic = pcur ? pcur !== 'ha' : !!ap;
+      return `<div class="g2-cam"><div class="g2-name">📷 ${esc(haName(id))} ${hasPic ? '<span class="pill ok">smooth on every screen</span>' : '<span class="pill">old iPads &amp; Pi 3: Home Assistant</span>'}</div>
+        <div class="row"><label class="f" style="flex:1;min-width:200px"><span>Video (newer screens)</span><select data-g2cam="${esc(id)}">${opts.join('')}</select></label>
+        <label class="f" style="flex:1;min-width:200px"><span>Picture stream (old iPads, Pi 3)</span><select data-g2pic="${esc(id)}">${popts.join('')}</select></label></div></div>`;
     }).join('');
-    $$('[data-g2cam]', box).forEach(sel => sel.onchange = async () => {
-      const streams2 = {}; $$('[data-g2cam]', box).forEach(x => { if (x.value) streams2[x.dataset.g2cam] = x.value; });
-      await haSave({ live: { streams: streams2 } }); cf.live = Object.assign({}, cf.live, { streams: streams2 }); toast('Saved');
-    });
+    // Frigate config for cameras without a picture stream: go2rtc converts the video with FFmpeg
+    const missing = list.length ? camIds.filter(id => !(live.pictures || {})[id] && !autoPic(id)) : [];
+    const sub = id => { const v = videoOf(id); return list.includes(v + '_sub') ? v + '_sub' : v; };
+    const yaml = missing.length ? `go2rtc:\n  streams:\n${missing.map(id => `    ${videoOf(id)}_mjpeg:\n      - "ffmpeg:${sub(id)}#video=mjpeg#width=1280#hardware"`).join('\n')}` : '';
+    box.innerHTML = rows + (missing.length ? `<div class="g2-help"><b>Make it smooth on old iPads and the Raspberry Pi 3</b>
+      <p class="hint">Those screens need a <i>picture stream</i>. go2rtc only makes one when you ask it to convert the camera’s video. In Frigate, open <b>Settings → Configuration editor</b> and add these lines under the existing <code>go2rtc: streams:</code> section (keep your current streams). Then click <b>Save &amp; Restart</b> and press <b>Check</b> here. <code>#hardware</code> lets Frigate use the computer’s graphics chip for the conversion.</p>
+      <pre class="g2-yaml">${esc(yaml)}</pre><button class="btn small" id="g2-copy">Copy</button></div>` : '');
+    const save = async () => {
+      const streams2 = {}, pics = {};
+      $$('[data-g2cam]', box).forEach(x => { if (x.value) streams2[x.dataset.g2cam] = x.value; });
+      $$('[data-g2pic]', box).forEach(x => { if (x.value) pics[x.dataset.g2pic] = x.value; });
+      await haSave({ live: { streams: streams2, pictures: pics } }); cf.live = Object.assign({}, cf.live, { streams: streams2, pictures: pics }); toast('Saved'); showCams(list);
+    };
+    $$('[data-g2cam], [data-g2pic]', box).forEach(sel => sel.onchange = save);
+    const cp = $('#g2-copy', box);
+    if (cp) cp.onclick = () => { navigator.clipboard.writeText(yaml).then(() => toast('Copied'), () => toast('Select the text and copy it', true)); };
   };
   const g2check = async quiet => {
     const url = $('#g2-url').value.trim();

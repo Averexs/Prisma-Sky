@@ -4,6 +4,18 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.20.1 — 2026-12-14
+
+### Fixed
+- **Live view showed nothing on old iPads and the Raspberry Pi 3 after 1.20.0.**
+  - go2rtc only sends a picture stream (MJPEG) for streams that are MJPEG, and most cameras send H.264, so go2rtc sent nothing and Prisma Sky kept waiting.
+  - Now Prisma Sky only uses go2rtc's picture stream for a camera that has one: a go2rtc stream named `<camera>_mjpeg`, found by itself, or one you pick.
+  - If no picture arrives within 8 seconds, it switches to Home Assistant's stream.
+
+### Added
+- **Admin → Smart Home → Smooth live video** has a **Picture stream** choice for each camera, next to the video stream. It shows which cameras play smoothly on every screen.
+- For cameras without a picture stream, the panel shows the lines to add to Frigate's config, with a Copy button. They make go2rtc convert the video to MJPEG, using the camera's sub-stream when there is one and the computer's graphics chip.
+
 ## 1.20.0 — 2026-12-14
 
 ### Changed

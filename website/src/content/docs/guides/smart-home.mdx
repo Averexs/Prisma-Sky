@@ -49,6 +49,14 @@ For the **home screen widget**, pick your **favorites** on the same page, then a
 - **Cameras** show a snapshot on their tile that refreshes every few seconds. Tap one for **live video**, which comes through Home Assistant, so it works with any camera there, including [Frigate](https://frigate.video/) cameras added with the Frigate integration. It plays on old iPads too, and stops when you close it.
 - **Smooth video from Frigate:** Frigate cameras only send a couple of pictures a second through Home Assistant. For full, smooth video, open port 1984 on Frigate (add `- "1984:1984"` under `ports:` in its Docker compose file). Then enter `http://<frigate-address>:1984` under **Admin → Smart Home → Smooth live video** and press **Check**. Pick a stream for any camera whose go2rtc stream name differs from its Home Assistant name. A smaller sub-stream suits slow screens like a Raspberry Pi 3. Old iPads keep using Home Assistant's stream. Port 1984 has no password, so keep it on your home network and never forward it on your router.
 - **Video or pictures:** screens that play video well get go2rtc's video player. Old iPads and the Raspberry Pi 3 get go2rtc's full-speed picture stream instead, which Prisma Sky shrinks to the size of the screen. That plays smoothly on them without the work of decoding video. To choose for one screen, add `?live=video` or `?live=pictures` to its dashboard address. `?live=auto` goes back to automatic.
+  go2rtc only sends a picture stream for a camera when you ask it to convert the video. **Admin → Smart Home → Smooth live video** shows which cameras have one, and gives you the lines to paste into Frigate's config, for example:
+  ```yaml
+  go2rtc:
+    streams:
+      front_porch_mjpeg:
+        - "ffmpeg:front_porch_sub#video=mjpeg#width=1280#hardware"
+  ```
+  Prisma Sky finds streams ending in `_mjpeg` by itself. Cameras without one use Home Assistant on those screens.
 - Open doors and unlocked locks get an orange outline, so they stand out.
 
 Changes made anywhere, whether in Home Assistant, by a voice assistant or at a wall switch, appear on the tablet within a second or two.
