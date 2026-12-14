@@ -4,6 +4,11 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.19.1 — 2026-12-14
+
+### Fixed
+- The server log could show `MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]`. It came from the camera live view. When a screen fell behind the stream (an old iPad on Wi-Fi, say), each pause for it to catch up left a small listener behind until the live view closed. They're now removed each time.
+
 ## 1.19.0 — 2026-12-13
 
 ### Added

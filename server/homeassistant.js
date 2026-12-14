@@ -538,7 +538,11 @@ async function cameraStream(id, req, res) {
         if (done) break;
         const ok = res.write(Buffer.concat([Buffer.from('--' + B + '\r\nContent-Type: image/jpeg\r\nContent-Length: ' + jpg.length + '\r\n\r\n'), jpg, Buffer.from('\r\n')]));
         sent++;
-        if (!ok) await new Promise(r => { res.once('drain', r); res.once('close', r); });
+        if (!ok) await new Promise(r => {
+          // wait for the screen to catch up, or to go away — and remove whichever listener didn't fire
+          const done = () => { res.off('drain', done); res.off('close', done); r(); };
+          res.on('drain', done); res.on('close', done);
+        });
       }
     } finally { sending = false; }
   }
