@@ -440,7 +440,7 @@
       hello = (h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (o.name ? ', ' + o.name : '') + ' 👋';
     }
     var lines = 1 + (o.showDate !== false ? 0.45 : 0) + (hello ? 0.38 : 0);
-    var fs = Math.min((box.w - rem() * 2.4) / (is24() ? 3.1 : 3.9), (box.h - rem() * 1.5) / (lines + 0.25)) * (o.size || 1);
+    var fs = Math.min((box.w - rem() * 2.4) / (is24() ? 3.1 : 3.9), (box.h - rem() * 1.5) / (lines + 0.25)) * (Number(o.textSize) > 0 ? Number(o.textSize) / 100 : (o.size || 1));
     fs = Math.max(rem() * 2, Math.round(fs));
     var sub = Math.max(rem(), Math.round(fs * 0.24));
     var al = o.align === 'center' || o.align === 'right' ? ' al-' + o.align : '';
@@ -696,7 +696,7 @@
       var inner = fn(w.options || {}, w.id, { w: pxW - gap, h: pxH - gap });
       var o = w.options || {};
       h += '<div class="widget" style="' + style + '"><div class="wi" style="position:absolute;top:' + gap / 2 + 'px;left:' + gap / 2 + 'px;right:' + gap / 2 + 'px;bottom:' + gap / 2 + 'px">' +
-        '<div class="wsc" data-wid="' + esc(w.id) + '" data-wt="' + esc(w.type) + '" data-fit="' + (o.autoscale === false ? 'off' : 'auto') + '" data-scale="' + (Number(o.scale) || 1) + '">' + inner + '</div></div></div>';
+        '<div class="wsc" data-wid="' + esc(w.id) + '" data-wt="' + esc(w.type) + '" data-fit="' + (o.autoscale === false ? 'off' : 'auto') + '" data-scale="' + textMult(o) + '">' + inner + '</div></div></div>';
     });
     return h + '</div>';
   };
@@ -712,6 +712,14 @@
   var FIT_DEF = { weather: [4, 2], countdowns: [4, 2], agenda: [4, 5], minical: [4, 4], chores: [4, 4], meals: [3, 3], list: [3, 3], notes: [3, 3],
     stars: [3, 3], text: [3, 2], members: [4, 2], smarthome: [4, 3] };
   var fitCache = {};
+  // A widget's own text size (Admin → Home layout → Text size, in %), on top of auto-size.
+  // Older layouts kept it as "scale" (auto-size off) or, for the clock, "size".
+  function textMult(o) {
+    var t = Number(o && o.textSize);
+    if (t > 0) return Math.max(0.3, Math.min(4, t / 100));
+    if (o && o.autoscale === false && Number(o.scale) > 0) return Number(o.scale);
+    return 1;
+  }
   function setScale(el, k) {
     var pct = (100 / k).toFixed(3) + '%';
     el.style.width = pct; el.style.height = pct;
@@ -734,11 +742,12 @@
     each(toArr(document.querySelectorAll('.wsc')), function (el) {
       var type = el.getAttribute('data-wt');
       if (FIT_SKIP[type]) return;
-      if (el.getAttribute('data-fit') === 'off') { setScale(el, Math.max(0.4, Math.min(3, Number(el.getAttribute('data-scale')) || 1))); return; }
+      var mult = Math.max(0.3, Math.min(4, Number(el.getAttribute('data-scale')) || 1));
+      if (el.getAttribute('data-fit') === 'off') { setScale(el, mult); return; }
       var box = el.parentNode, bw = box.clientWidth, bh = box.clientHeight;
       if (!bw || !bh) return;
       var key = el.getAttribute('data-wid') + '|' + bw + 'x' + bh + '|' + el.innerHTML.length + '|' + r;
-      if (fitCache[key]) { setScale(el, fitCache[key]); return; }
+      if (fitCache[key]) { setScale(el, Math.max(0.3, Math.min(4, fitCache[key] * mult))); return; }
       // size from the box: bigger widget → bigger text (damped, so tall lists show more rows rather than huge text)
       var def = FIT_DEF[type] || [4, 3];
       var area = (bw / (def[0] * cellW)) * (bh / (def[1] * cellH));
@@ -753,8 +762,8 @@
         k = a;
       }
       k = Math.floor(k * 50) / 50;
-      setScale(el, k);
       fitCache[key] = k;
+      setScale(el, Math.max(0.3, Math.min(4, k * mult))); // then the widget's own text size
     });
   }
 

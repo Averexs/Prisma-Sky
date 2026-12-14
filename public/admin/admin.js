@@ -547,7 +547,7 @@ function settingsPage(c, title, lead, fields, keyMap) {
 
 // ---------------------------------------------------------------- widget catalog
 const WIDGETS = {
-  clock: { icon: '🕒', name: 'Clock', size: [4, 2], fields: [{ k: 'showDate', l: 'Show date', t: 'checkbox', def: true }, { k: 'greeting', l: 'Show greeting', t: 'checkbox', def: true }, { k: 'name', l: 'Greeting name', ph: 'Smith family' }, { k: 'align', l: 'Alignment', t: 'select', def: 'left', o: [['left', 'Left'], ['center', 'Center'], ['right', 'Right']] }, { k: 'size', l: 'Size multiplier', t: 'number', def: 1, step: 0.1, min: 0.3, max: 3 }] },
+  clock: { icon: '🕒', name: 'Clock', size: [4, 2], fields: [{ k: 'showDate', l: 'Show date', t: 'checkbox', def: true }, { k: 'greeting', l: 'Show greeting', t: 'checkbox', def: true }, { k: 'name', l: 'Greeting name', ph: 'Smith family' }, { k: 'align', l: 'Alignment', t: 'select', def: 'left', o: [['left', 'Left'], ['center', 'Center'], ['right', 'Right']] }] },
   weather: { icon: '⛅', name: 'Weather', size: [4, 2], fields: [{ k: 'days', l: 'Forecast days', t: 'number', def: 4, min: 0, max: 6 }, { k: 'showLocation', l: 'Show location name', t: 'checkbox', def: true }] },
   agenda: { icon: '🗓️', name: 'Agenda', size: [4, 5], fields: [{ k: 'title', l: 'Title', def: 'Coming Up' }, { k: 'days', l: 'Days to show', t: 'number', def: 3, min: 1, max: 30 }, { k: 'memberId', l: 'Only for', t: 'select', o: () => memberOpts('Everyone') }, { k: 'hidePast', l: 'Hide finished events', t: 'checkbox', def: true }] },
   minical: { icon: '📅', name: 'Month calendar', size: [4, 4], fields: [{ k: 'title', l: 'Title (blank = month name)' }] },
@@ -598,11 +598,18 @@ SECTIONS.layout = c => {
     const w = L.widgets.find(x => x.id === sel), p = $('#le-props');
     if (!w) { p.innerHTML = '<h2>Widget settings</h2><p class="hint" style="color:var(--muted)">Select a widget on the canvas to edit it.</p>'; return; }
     const d = WIDGETS[w.type];
+    // Text size (%): older layouts kept it as "scale" (with auto-size off) or, for the clock, "size"
+    w.options = w.options || {};
+    if (w.options.textSize == null) {
+      const legacy = w.type === 'clock' ? Number(w.options.size) : (w.options.autoscale === false ? Number(w.options.scale) : 0);
+      if (legacy > 0 && legacy !== 1) w.options.textSize = Math.round(legacy * 100);
+    }
+    const textSize = { k: 'options.textSize', l: 'Text size (%)', t: 'number', def: 100, step: 10, min: 30, max: 400, hint: '100 is normal. Higher makes this widget’s text bigger, lower makes it smaller.' };
     const fields = [{ k: 'x', l: 'Column', t: 'number', min: 0 }, { k: 'y', l: 'Row', t: 'number', min: 0 }, { k: 'w', l: 'Width', t: 'number', min: 1 }, { k: 'h', l: 'Height', t: 'number', min: 1 }]
       .concat(d.fields.map(f => Object.assign({}, f, { k: 'options.' + f.k })))
-      .concat(['clock', 'photos', 'iframe'].includes(w.type) ? [] : [
-        { k: 'options.autoscale', l: 'Auto-size to fit the widget', t: 'checkbox', def: true, hint: 'Text and icons grow or shrink with the widget’s size' },
-        { k: 'options.scale', l: 'Size (when auto-size is off)', t: 'number', def: 1, step: 0.1, min: 0.5, max: 3 }
+      .concat(['photos', 'iframe'].includes(w.type) ? [] : w.type === 'clock' ? [textSize] : [
+        textSize,
+        { k: 'options.autoscale', l: 'Auto-size to fit the widget', t: 'checkbox', def: true, hint: 'Text and icons grow or shrink with the widget’s size; Text size then makes them bigger or smaller from there.' }
       ]);
     p.innerHTML = `<div class="row"><h2 style="margin:0">${d.icon} ${esc(d.name)}</h2><span class="spacer"></span><button class="btn small danger" id="le-del">Remove</button></div>
       ${d.hint ? `<p class="hint" style="color:var(--muted)">${d.hint}</p>` : ''}<div class="formroot" style="margin-top:12px">${formHtml(fields, w)}</div>`;

@@ -4,6 +4,14 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.19.0 — 2026-12-13
+
+### Added
+- **Text size for each widget.** Every widget with text has a **Text size (%)** setting. Find it in **Admin → Home layout**: select the widget and look under Widget settings. 100 is normal. Raise it to make that widget's text bigger, or lower it to make it smaller, without changing any other widget.
+  - It works with auto-size on: the widget still fits itself to its box, then your text size applies on top.
+  - With auto-size off, it sets the size directly.
+- The clock uses the same Text size setting in place of its old "Size multiplier". Sizes you set before carry over.
+
 ## 1.18.1 — 2026-12-13
 
 ### Fixed
