@@ -638,10 +638,13 @@ SECTIONS.layout = c => {
       if (legacy > 0 && legacy !== 1) w.options.textSize = Math.round(legacy * 100);
     }
     const textSize = { k: 'options.textSize', l: 'Text size (%)', t: 'number', def: 100, step: 10, min: 30, max: 400, hint: '100 is normal. Higher makes this widget’s text bigger, lower makes it smaller.' };
-    const fields = [{ k: 'x', l: 'Column', t: 'number', min: 0 }, { k: 'y', l: 'Row', t: 'number', min: 0 }, { k: 'w', l: 'Width', t: 'number', min: 1 }, { k: 'h', l: 'Height', t: 'number', min: 1 }]
-      .concat(d.fields.map(f => Object.assign({}, f, { k: 'options.' + f.k })))
-      .concat(['photos', 'iframe'].includes(w.type) ? [] : w.type === 'clock' ? [textSize] : [
-        textSize,
+    // text size first, so it's there without scrolling (the note widget's own Font size with it)
+    const own = d.fields.map(f => Object.assign({}, f, { k: 'options.' + f.k }));
+    const fontFirst = w.type === 'text' ? own.filter(f => f.k === 'options.size') : [];
+    const fields = (['photos', 'iframe'].includes(w.type) ? [] : [textSize]).concat(fontFirst)
+      .concat([{ k: 'x', l: 'Column', t: 'number', min: 0 }, { k: 'y', l: 'Row', t: 'number', min: 0 }, { k: 'w', l: 'Width', t: 'number', min: 1 }, { k: 'h', l: 'Height', t: 'number', min: 1 }])
+      .concat(own.filter(f => !fontFirst.includes(f)))
+      .concat(['photos', 'iframe', 'clock'].includes(w.type) ? [] : [
         { k: 'options.autoscale', l: 'Auto-size to fit the widget', t: 'checkbox', def: true, hint: 'Text and icons grow or shrink with the widget’s size; Text size then makes them bigger or smaller from there.' }
       ]);
     p.innerHTML = `<div class="row"><h2 style="margin:0">${d.icon} ${esc(d.name)}</h2><span class="spacer"></span><button class="btn small danger" id="le-del">Remove</button></div>

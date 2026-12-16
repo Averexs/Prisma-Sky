@@ -4,6 +4,11 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.21.2 — 2026-12-16
+
+### Changed
+- In **Admin → Home layout**, a widget's **Text size** is now the first setting, so you can change it without scrolling. The Text / note widget's **Font size** comes right after it. The column, row, width, height and the widget's own settings follow.
+
 ## 1.21.1 — 2026-12-16
 
 ### Fixed
