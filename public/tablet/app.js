@@ -1644,6 +1644,7 @@
     if (isNew && r.url && !r.complete) hint = 'Couldn’t find full recipe details on that page. Fill in what’s missing below.';
     else if (isNew && r.clipped) hint = 'This page had no recipe card, so Prisma Sky read it from the page. Please check the ingredients and steps.';
     else if (isNew && r.fromText) hint = 'Check that the ingredients and steps landed in the right boxes, then save.';
+    if (isNew && r.archived) hint = 'That website turned Prisma Sky away, so this recipe comes from the Internet Archive’s copy of the page, saved ' + esc(r.archived) + '. Check it matches the current recipe before saving.';
     var body = (hint ? '<div class="rc-warn">' + hint + '</div>' : '') +
       '<div class="fld"><label>Recipe name</label><input type="text" id="f-rtitle" value="' + esc(r.title || '') + '" placeholder="Chicken tikka masala"></div>' +
       '<div class="fld-row"><div class="fld"><label>Icon</label><input type="hidden" id="f-ricon" value="' + esc(r.icon || '') + '"><span class="emo-choose" id="f-ricon-prev" data-a="emo-open" data-x="f-ricon">' +

@@ -4,6 +4,14 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.21.0 — 2026-12-15
+
+### Added
+- **Recipes from sites that turn Prisma Sky away.** When a recipe site blocks Prisma Sky, the import now tries the page's saved copy in the Internet Archive (web.archive.org). Many big recipe sites block apps with Cloudflare's bot check, and most popular recipe pages have a saved copy.
+  - If that copy has the recipe, you get it, photo included, with a note saying when the copy was saved, so you can check it still matches before saving.
+  - If there's no copy, you see the same message as before, and pasting the recipe's text still works.
+  - Prisma Sky doesn't try to get past the sites' bot checks themselves.
+
 ## 1.20.1 — 2026-12-14
 
 ### Fixed

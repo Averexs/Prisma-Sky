@@ -354,11 +354,42 @@ async function importFromUrl(input) {
       blocked = false;
     }
   }
+  // 4. The site turned us away: try the Internet Archive's saved copy of the page instead.
+  if (blocked && !(r && r.complete)) {
+    const ar = await fromArchive(finalUrl, trace);
+    if (ar) return ar;
+  }
   const details = trace.join(' · ');
   console.warn('[recipes] import failed for ' + finalUrl + ' — ' + details);
   if (blocked && !(r && r.complete)) throw fail(BLOCKED_MSG, { blocked: true });
   if (!r || (!r.complete && !r.title)) throw fail('No recipe found on that page. Try “Paste recipe text” instead.');
   return r;
+}
+
+// The Internet Archive (web.archive.org) keeps public copies of most popular recipe pages.
+// When a site's bot check turns Prisma Sky away, its most recent copy usually still has
+// the recipe card. "id_" asks for the page exactly as the site sent it, without the
+// archive's toolbar; "im_" does the same for the photo.
+async function fromArchive(url, trace) {
+  let snap = null;
+  try {
+    const q = await fetch('https://archive.org/wayback/available?url=' + encodeURIComponent(url), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
+    const j = await q.json();
+    snap = j && j.archived_snapshots && j.archived_snapshots.closest;
+  } catch (e) { trace.push('Internet Archive: couldn’t be reached'); return null; }
+  if (!snap || !snap.available || !/^2\d\d$/.test(String(snap.status || '200')) || !/^\d{14}$/.test(String(snap.timestamp))) { trace.push('Internet Archive: no saved copy of this page'); return null; }
+  const ts = String(snap.timestamp);
+  try {
+    const page = await fetchLimited('https://web.archive.org/web/' + ts + 'id_/' + url, MAX_PAGE, 'text/html,application/xhtml+xml,*/*;q=0.8');
+    const r = parseRecipeHtml(page.buffer.toString('utf8'), url);
+    if (!r.complete) { trace.push('Internet Archive: copy from ' + ts.slice(0, 4) + ' has no recipe data'); return null; }
+    // the photo, from the archive too (the site would turn the photo download away as well)
+    if (r.image && /^https?:\/\//i.test(r.image) && r.image.indexOf('web.archive.org') < 0) r.image = 'https://web.archive.org/web/' + ts + 'im_/' + r.image;
+    r.url = url;
+    r.archived = ts.slice(0, 4) + '-' + ts.slice(4, 6) + '-' + ts.slice(6, 8);
+    trace.push('Internet Archive: recipe found in the copy from ' + r.archived);
+    return r;
+  } catch (e) { trace.push('Internet Archive: ' + (e.detail || e.message)); return null; }
 }
 
 // Import from a page the user's own browser already opened (bookmark or iOS

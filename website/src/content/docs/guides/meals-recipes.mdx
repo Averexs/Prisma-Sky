@@ -12,7 +12,7 @@ Open the **Recipes** tab on the iPad or phone (or **Admin → Recipes**), tap **
 - **A link to a recipe.** It also works with a link inside a shared message, like "Check out this recipe! https://…". Prisma Sky reads the recipe details that most recipe sites publish. If a site doesn't publish them, Prisma Sky opens the page in a browser built into the app, lets it finish loading, and reads the recipe there.
 - **The recipe's text.** Copy it from a website, an email or a message. Prisma Sky picks out the title, ingredients, steps, servings, times and notes.
 
-You see the result before it's saved. Some websites don't allow apps to read their pages at all. Prisma Sky tells you when that happens, and pasting the text works instead. You can also **✍️ type a recipe in** yourself.
+You see the result before it's saved. Some websites don't allow apps to read their pages at all; many big recipe sites use Cloudflare's bot check for this. Prisma Sky then looks for the page in the [Internet Archive](https://web.archive.org), which keeps saved copies of most popular recipe pages. If there's one with the recipe, you get it with a note saying when the copy was saved, so you can check it still matches. If there isn't, Prisma Sky tells you, and pasting the recipe's text works instead. You can also **✍️ type a recipe in** yourself.
 
 <Aside type="tip">
 Under **Admin → Recipes**, the **Advanced** panel has a **Save to Prisma Sky** bookmark for your web browser. It sends whatever recipe you have open, even on sites that block apps.

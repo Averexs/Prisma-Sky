@@ -1281,7 +1281,8 @@ function editRecipe(r, isNew) {
     { k: 'tagsText', l: 'Tags (comma separated)', ph: 'dinner, chicken, quick' }, { k: 'url', l: 'Source link', t: 'url' }
   ];
   const obj = Object.assign({}, r, { ingredientsText: (r.ingredients || []).join('\n'), stepsText: (r.steps || []).join('\n'), tagsText: (r.tags || []).join(', ') });
-  const warn = isNew && r.url && r.complete === false ? '<div class="warn">Couldn’t find full recipe details on that page — fill in what’s missing.</div>'
+  const warn = isNew && r.archived ? `<div class="warn">That website turned Prisma Sky away, so this recipe comes from the Internet Archive’s copy of the page, saved ${esc(r.archived)}. Check it matches the current recipe before saving.</div>`
+    : isNew && r.url && r.complete === false ? '<div class="warn">Couldn’t find full recipe details on that page — fill in what’s missing.</div>'
     : isNew && r.clipped ? '<div class="warn">This page had no recipe card, so Prisma Sky read it from the page. Please check the ingredients and steps.</div>'
     : isNew && r.fromText ? '<div class="warn">Check that the ingredients and steps landed in the right boxes, then save.</div>' : '';
   const dlg = dialog(isNew ? (r.url ? 'Imported recipe — review & save' : 'New recipe') : 'Edit recipe', `${warn}
