@@ -20,6 +20,39 @@ function parseMdy(v) {
 }
 // 2015-03-12 → 03/12/2015 (dates are stored as YYYY-MM-DD)
 function mdy(v) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? `${m[2]}/${m[3]}/${m[1]}` : (v || ''); }
+// A number box made for touch: big − and + buttons, and a plain text box that only takes
+// numbers (a browser number box has tiny arrows and loses "0." while you type a decimal).
+function numBox(attrs, v, min, max, step) {
+  return `<span class="numbox"><button type="button" class="nb-btn" data-nb="-1" aria-label="Less" tabindex="-1">−</button>` +
+    `<input type="text" inputmode="decimal" autocomplete="off" ${attrs} value="${esc(v ?? '')}" data-min="${min ?? ''}" data-max="${max ?? ''}" data-step="${step && step !== 'any' ? step : 1}">` +
+    `<button type="button" class="nb-btn" data-nb="1" aria-label="More" tabindex="-1">+</button></span>`;
+}
+function parseNum(s) { const t = String(s ?? '').trim().replace(',', '.'); if (t === '' || t === '-' || t === '.') return null; const n = Number(t); return isFinite(n) ? n : null; }
+function nbClamp(el, n) {
+  const min = el.dataset.min === '' ? -Infinity : Number(el.dataset.min), max = el.dataset.max === '' ? Infinity : Number(el.dataset.max);
+  return Math.min(max, Math.max(min, n));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.nb-btn'); if (!b) return;
+  e.preventDefault();
+  const el = b.parentNode.querySelector('input'), step = Number(el.dataset.step) || 1;
+  const cur = parseNum(el.value);
+  const base = cur === null ? (el.dataset.min !== '' ? Number(el.dataset.min) : 0) : cur;
+  const next = nbClamp(el, Math.round((base + Number(b.dataset.nb) * step) / step) * step);
+  el.value = String(+next.toFixed(4));
+  el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+});
+// only number characters; out-of-range values snap back when you leave the box
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.closest || !el.closest('.numbox')) return;
+  const clean = el.value.replace(/[^0-9.,-]/g, ''); if (clean !== el.value) el.value = clean;
+}, true);
+document.addEventListener('focusout', e => {
+  const el = e.target; if (!el.closest || !el.closest('.numbox')) return;
+  const n = parseNum(el.value); if (n === null) return;
+  const c = nbClamp(el, n); if (c !== n) { el.value = String(c); el.dispatchEvent(new Event('change', { bubbles: true })); }
+}, true);
+
 async function api(method, url, body) {
   const opts = { method, headers: {} };
   if (body instanceof FormData) opts.body = body;
@@ -131,7 +164,7 @@ function fieldHtml(f, obj) {
     }
     case 'textarea': input = `<textarea id="${id}" data-k="${f.k}" data-t="text" placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea>`; break;
     case 'color': input = `<div class="row"><input type="color" id="${id}" data-k="${f.k}" data-t="text" value="${esc(v || '#5b7cfa')}"><input type="text" value="${esc(v || '')}" data-mirror="${id}" style="width:110px"></div>`; break;
-    case 'number': input = `<input type="number" id="${id}" data-k="${f.k}" data-t="number" value="${esc(v ?? '')}" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step || 'any'}">`; break;
+    case 'number': input = numBox(`id="${id}" data-k="${f.k}" data-t="number"`, v, f.min, f.max, f.step); break;
     case 'datetime': input = `<input type="datetime-local" id="${id}" data-k="${f.k}" data-t="datetime" value="${v ? dtLocal(v) : ''}">`; break;
     case 'weekdays':
       input = `<div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" data-k="${f.k}" data-t="weekdays" value="${i}" ${(v || []).includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>`; break;
@@ -156,7 +189,7 @@ function readForm(root, base) {
     else if (t === 'weekdays' || t === 'members') {
       if (!multi[k]) { multi[k] = []; }
       if (el.checked) multi[k].push(t === 'weekdays' ? Number(el.value) : el.value);
-    } else if (t === 'number') setPath(out, k, el.value === '' ? '' : Number(el.value));
+    } else if (t === 'number') { const n = parseNum(el.value); setPath(out, k, n === null ? '' : n); }
     else if (t === 'datetime') setPath(out, k, el.value ? new Date(el.value).getTime() : null);
     else if (t === 'mdy') setPath(out, k, parseMdy(el.value) || '');
     else setPath(out, k, el.value);
@@ -559,7 +592,7 @@ const WIDGETS = {
   notes: { icon: '💬', name: 'Message board', size: [4, 3], fields: [{ k: 'title', l: 'Title', def: 'Message Board' }] },
   stars: { icon: '⭐', name: 'Star chart', size: [3, 3], fields: [{ k: 'title', l: 'Title', def: 'Stars' }] },
   members: { icon: '👨‍👩‍👧', name: 'Family', size: [4, 2], fields: [] },
-  text: { icon: '🔤', name: 'Text / note', size: [3, 2], fields: [{ k: 'title', l: 'Heading' }, { k: 'text', l: 'Text', t: 'textarea', ph: 'Wi-Fi: HomeNet / pw: …' }, { k: 'size', l: 'Text size (rem)', t: 'number', def: 1.1, step: 0.1 }, { k: 'align', l: 'Align', t: 'select', def: 'left', o: ['left', 'center', 'right'] }] },
+  text: { icon: '🔤', name: 'Text / note', size: [3, 2], fields: [{ k: 'title', l: 'Heading' }, { k: 'text', l: 'Text', t: 'textarea', ph: 'Wi-Fi: HomeNet / pw: …' }, { k: 'size', l: 'Font size', t: 'number', def: 1.1, step: 0.1, min: 0.5, max: 6 }, { k: 'align', l: 'Align', t: 'select', def: 'left', o: ['left', 'center', 'right'] }] },
   smarthome: { icon: '💡', name: 'Smart Home', size: [4, 3], fields: [{ k: 'title', l: 'Title', def: 'Smart Home' }], hint: 'Shows the favorite devices you pick under Smart Home in this admin console.' },
   iframe: { icon: '🌐', name: 'Web embed', size: [4, 4], fields: [{ k: 'url', l: 'URL', wide: true, ph: 'http://homeassistant.local:8123/…' }, { k: 'scroll', l: 'Allow scrolling', t: 'checkbox', def: false }], hint: 'The site must allow being embedded (no X-Frame-Options: DENY).' }
 };
@@ -574,9 +607,9 @@ SECTIONS.layout = c => {
     <button class="btn" id="le-reset">Reset to default</button><button class="btn primary" id="le-save">Save layout</button></div>
     <p class="lead">Drag widgets to move them, drag the corner to resize. Widgets snap to a ${L.columns}×${L.rows} grid shaped like a landscape iPad. In portrait, widgets stack automatically.</p>
     <div class="le"><div class="le-canvas-wrap"><div class="le-canvas" id="canvas"></div>
-      <div class="row" style="margin-top:12px"><label>Columns <input type="number" id="le-cols" value="${L.columns}" min="4" max="24" style="width:70px"></label>
-      <label>Rows <input type="number" id="le-rows" value="${L.rows}" min="4" max="16" style="width:70px"></label>
-      <label>Gap (px) <input type="number" id="le-gap" value="${L.gap}" min="0" max="40" style="width:70px"></label></div></div>
+      <div class="row" style="margin-top:12px"><label>Columns ${numBox('id="le-cols"', L.columns, 4, 24, 1)}</label>
+      <label>Rows ${numBox('id="le-rows"', L.rows, 4, 16, 1)}</label>
+      <label>Gap (px) ${numBox('id="le-gap"', L.gap, 0, 40, 2)}</label></div></div>
     <div class="le-side"><div class="panel"><h2>Add a widget</h2><div class="palette">${Object.entries(WIDGETS).map(([k, w]) => `<button class="btn small" data-add="${k}">${w.icon} ${esc(w.name)}</button>`).join('')}</div></div>
       <div class="panel" id="le-props"></div></div></div>`;
   const canvas = $('#canvas');
@@ -1358,7 +1391,7 @@ SECTIONS.windows = async c => {
     <div class="panel"><h2>Port</h2>
       ${w.portFromEnv ? '<p class="hint">The port is set by the PORT environment variable.</p>' : `
       <p class="hint" style="margin-top:0">Prisma Sky answers on port <b>${w.port}</b>. Only change it if another program needs this one. Tablets and screens will then need the new address.</p>
-      <div class="row" style="align-items:flex-end"><label class="f" style="max-width:160px"><span>Port</span><input type="number" id="wp-port" min="1" max="65535" value="${w.port}"></label><button class="btn" id="wp-port-save">Change port</button></div>`}</div>
+      <div class="row" style="align-items:flex-end"><label class="f" style="max-width:160px"><span>Port</span>${numBox('id="wp-port"', w.port, 1, 65535, 1)}</label><button class="btn" id="wp-port-save">Change port</button></div>`}</div>
     <p class="hint">Saved in <code>${esc(w.iniPath)}</code>.</p>`;
   const put = body => api('PUT', '/api/admin/windows', body);
   const pwSave = $('#wp-pw-save', c);

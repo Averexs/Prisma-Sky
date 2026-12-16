@@ -306,3 +306,10 @@ input.bad { border-color: var(--danger, #d33) !important; box-shadow: 0 0 0 3px 
 .pill.ok { background: #e3f6e8; color: #1f7a3a; }
 .g2-help { margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--surface2, #f4f5f8); }
 .g2-yaml { background: #1b1d24; color: #e8eaf0; padding: 10px 12px; border-radius: 8px; font-size: 12.5px; overflow-x: auto; margin: 8px 0; white-space: pre; }
+.numbox { display: inline-flex; align-items: stretch; max-width: 100%; }
+.numbox input { width: 5.5em; min-width: 0; text-align: center; border-radius: 0 !important; margin: 0 !important; font-variant-numeric: tabular-nums; }
+.f .numbox { display: flex; } .f .numbox input { flex: 1; width: auto; }
+.nb-btn { flex: 0 0 auto; width: 46px; min-height: 44px; border: 1px solid var(--line, #d0d4dc); background: var(--surface2, #f2f3f7); color: var(--text); font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0; touch-action: manipulation; user-select: none; }
+.nb-btn:first-child { border-radius: 10px 0 0 10px; border-right: 0; }
+.nb-btn:last-child { border-radius: 0 10px 10px 0; border-left: 0; }
+.nb-btn:active { background: var(--accent, #5b7cfa); color: #fff; }

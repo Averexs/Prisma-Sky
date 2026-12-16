@@ -112,7 +112,7 @@
   }
   function draw() {
     if (!root) return;
-    var isPad = field && (field.getAttribute('type') || '').toLowerCase() === 'number';
+    var isPad = field && ((field.getAttribute('type') || '').toLowerCase() === 'number' || /^(decimal|numeric)$/i.test(field.getAttribute('inputmode') || ''));
     var rows = isPad ? L.pad : L[layout];
     var h = '<div class="ok-in"><div class="ok-hide" data-k="{hide}">⌄ Hide</div>';
     for (var i = 0; i < rows.length; i++) {
@@ -137,9 +137,21 @@
     el.dispatchEvent(ev);
   }
   function canSelect(el) { try { return typeof el.selectionStart === 'number'; } catch (e) { return false; } }
+  // A built-in number box reads as empty while it holds something like "0." or "-", so
+  // keep our own copy of what's been typed there, and start from it for each key.
+  var typed = null, typedFor = null, typedShows = null;
+  function current(el) {
+    if (canSelect(el)) return el.value || '';
+    if (typedFor === el && el.value === typedShows) return typed;
+    return el.value || '';
+  }
+  function remember(el, v) {
+    if (canSelect(el)) return;
+    typedFor = el; typed = v; typedShows = el.value;
+  }
   function insert(text) {
     var el = field; if (!el) return;
-    var v = el.value || '', max = el.maxLength > 0 ? el.maxLength : Infinity;
+    var v = current(el), max = el.maxLength > 0 ? el.maxLength : Infinity;
     if (canSelect(el)) {
       var s = el.selectionStart, e = el.selectionEnd;
       if (v.length - (e - s) + text.length > max) return;
@@ -148,19 +160,20 @@
     } else {
       if (v.length + text.length > max) return;
       el.value = v + text;
+      remember(el, v + text);
     }
     fire(el, 'input');
   }
   function backspace() {
     var el = field; if (!el) return;
-    var v = el.value || '';
+    var v = current(el);
     if (canSelect(el)) {
       var s = el.selectionStart, e = el.selectionEnd;
       if (s === e && s === 0) return;
       var from = s === e ? s - 1 : s;
       el.value = v.slice(0, from) + v.slice(e);
       try { el.setSelectionRange(from, from); } catch (x) {}
-    } else el.value = v.slice(0, -1);
+    } else { el.value = v.slice(0, -1); remember(el, v.slice(0, -1)); }
     fire(el, 'input');
   }
   function enter() {

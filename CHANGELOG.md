@@ -4,6 +4,13 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.21.1 — 2026-12-16
+
+### Fixed
+- **Number settings in the admin console are easy to change by touch.** Every number setting has large **−** and **+** buttons on either side of the box, in place of the browser's tiny arrows. That covers widget text size, size and position, the Home layout's columns, rows and gap, and the Windows port. The buttons stop at each setting's limits.
+- **Typing a decimal on the on-screen keypad works.** Typing something like `0.8` used to come out as `8`, because a number box reads as empty while it holds `0.`. Those settings are now plain boxes that only take numbers. The keypad also remembers what was typed in any remaining built-in number box, so decimals survive there too.
+- The Text / note widget's own size setting is now called **Font size**, so it isn't confused with **Text size (%)**.
+
 ## 1.21.0 — 2026-12-15
 
 ### Added
