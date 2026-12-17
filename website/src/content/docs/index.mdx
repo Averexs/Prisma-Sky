@@ -18,7 +18,7 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkCard, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
 import home from '../../assets/screenshots/ipad-home.png';
 import calendar from '../../assets/screenshots/ipad-calendar.png';
@@ -101,6 +101,11 @@ import v from '../../data/version.json';
 <h2 class="ps-section">Up and running in two minutes</h2>
 <div class="ps-stripe"></div>
 
+Run it with Docker on a server, NAS or Raspberry Pi, or install it on a Windows PC with a regular installer.
+
+<Tabs syncKey="install">
+<TabItem label="Docker" icon="seti:docker">
+
 If you have Docker, you're nearly done. Images are built for regular PCs and NAS boxes (amd64) and for Raspberry Pi (arm64 and armv7).
 
 <Steps>
@@ -127,8 +132,27 @@ If you have Docker, you're nearly done. Images are built for regular PCs and NAS
 
 </Steps>
 
+</TabItem>
+<TabItem label="Windows" icon="seti:windows">
+
+No Docker needed. Prisma Sky installs on a Windows 10 or 11 PC that stays on, and runs in the background.
+
+<Steps>
+
+1. Download **[PrismaSkySetup.msi](https://github.com/Averexs/prisma-sky/releases/latest/download/PrismaSkySetup.msi)** and open it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+
+2. Click **Install**, then **Finish**. The admin console opens, and its menu shows the address to open on the iPad, like `http://192.168.1.20:8080/`.
+
+3. Under **🪟 Windows settings**, set an admin password and keep the PC from going to sleep.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
 <CardGrid>
   <LinkCard title="Full install guide" description="Every option, updating, and running without Docker." href="/start/install/" />
+  <LinkCard title="Install on Windows" description="The Windows installer, updates and settings." href="/start/install-windows/" />
   <LinkCard title="Set up the iPad" description="Full screen, never sleeping, locked to the dashboard." href="/start/devices/" />
 </CardGrid>
 
