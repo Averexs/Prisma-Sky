@@ -4,6 +4,13 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.22.3 — 2026-12-18
+
+### Fixed
+- **Admin → Recipes on iPhone and iPad** no longer shows the "drag to your bookmarks bar" button. It's meant for computers, and tapping it in Safari gave "Cannot Run Script".
+- The iPhone/iPad bookmark steps now say to run it from the Bookmarks list while the recipe page is open.
+- The Share-menu shortcut steps now start with the setting it needs: **Settings → Apps → Shortcuts → Advanced → Allow Running Scripts**.
+
 ## 1.22.2 — 2026-12-18
 
 ### Fixed

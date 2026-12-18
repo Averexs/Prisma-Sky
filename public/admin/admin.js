@@ -1156,20 +1156,26 @@ function copyText(text) {
 }
 function browserImportPanel() {
   const endpoint = location.origin + '/api/recipes/import-html';
+  // iPhone/iPad Safari won't run a bookmark link tapped on a page ("Cannot Run Script"), so
+  // only show the drag-to-bookmarks button on computers
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   return `<div id="bm-panel" style="margin-top:12px">
-    <p>Some recipe sites don’t let apps read their pages. Pasting the recipe text always works, but if you save recipes from such sites often, a bookmark is quicker: on a recipe page it sends the page you are looking at to Prisma Sky for review.</p>
+    <p>Some recipe sites don’t let apps read their pages. Pasting the recipe text always works, but if you save recipes from such sites often, a bookmark or Share-menu shortcut is quicker: it sends the page you are looking at to Prisma Sky.</p>
     <div class="bm-grid">
-      <div><h3>💻 On a computer</h3><p>Drag this button to your browser’s bookmarks bar. On a recipe page, click it.</p>
-        <p><a class="bm-btn" id="bm-link" href="${esc(bookmarkletCode())}">🌈 Save to Prisma Sky</a></p></div>
+      ${ios ? '' : `<div><h3>💻 On a computer</h3><p>Drag this button to your browser’s bookmarks bar. On a recipe page, click it.</p>
+        <p><a class="bm-btn" id="bm-link" href="${esc(bookmarkletCode())}">🌈 Save to Prisma Sky</a></p></div>`}
       <div><h3>📱 On iPhone or iPad (Safari)</h3><ol>
         <li><button class="btn small" id="bm-copy" type="button">📋 Copy bookmark code</button></li>
         <li>Bookmark any page (Share → <b>Add Bookmark</b>) and name it <b>Save to Prisma Sky</b>.</li>
         <li>Open Bookmarks → <b>Edit</b> → that bookmark, and replace its address with the copied code.</li>
         <li>On a recipe page, open Bookmarks and tap <b>Save to Prisma Sky</b>. Prisma Sky opens with the recipe ready to review.</li></ol>
+        <p class="hint" style="color:var(--muted)">Run it from the Bookmarks list while the recipe page is open. Tapping a bookmark link on a web page, or running it from Safari’s start page, gives “Cannot Run Script”.</p>
         <textarea id="bm-code" class="bm-code hidden" readonly>${esc(bookmarkletCode())}</textarea></div>
     </div>
     <details class="bm-shortcut"><summary>Optional: add it to the iPhone Share menu with a Shortcut</summary>
-      <p>This saves recipes straight from Safari’s <b>Share</b> button, without a review step. In the <b>Shortcuts</b> app, create a new shortcut:</p><ol>
+      <p>This saves recipes straight from Safari’s <b>Share</b> button, without a review step.</p><ol>
+        <li>On the iPhone or iPad, open <b>Settings → Apps → Shortcuts → Advanced</b> and turn on <b>Allow Running Scripts</b>. (Without it, the shortcut can’t read the page.)</li>
+        <li>In the <b>Shortcuts</b> app, create a new shortcut.</li>
         <li>Tap ⓘ (or the shortcut name) → turn on <b>Show in Share Sheet</b>, and set it to receive <b>Safari web pages</b>.</li>
         <li>Add <b>Run JavaScript on Web Page</b> and replace its code with:<br><code>completion(document.documentElement.outerHTML);</code></li>
         <li>Add <b>Get Contents of URL</b>: URL <code>${esc(endpoint)}</code>, Method <b>POST</b>, Request Body <b>JSON</b> with three fields — <code>html</code> (Text) = <i>JavaScript Result</i>, <code>url</code> (Text) = <i>Shortcut Input</i>, <code>save</code> (Boolean) = <b>True</b>.</li>
