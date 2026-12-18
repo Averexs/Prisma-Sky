@@ -123,6 +123,27 @@ app.get('/photos/thumbs/:name', async (req, res) => {
   } catch (e) { console.warn('[photos] thumbnail failed for ' + p.file + ': ' + e.message); }
   res.sendFile(path.join(store.PHOTO_DIR, p.file)); // no sharp: fall back to the photo itself
 });
+// Small versions of recipe photos for the recipe grid (cards are ~440 px wide; the photos
+// are up to 1400 px, which is a lot for a Raspberry Pi or an old iPad to decode while scrolling).
+const RECIPE_THUMBS = path.join(store.PHOTO_DIR, 'recipes', 'thumbs');
+app.get('/photos/recipes/thumbs/:name', async (req, res) => {
+  const name = path.basename(req.params.name);
+  const src = path.join(store.PHOTO_DIR, 'recipes', name);
+  if (!/^[\w.-]+\.(jpe?g|png|webp)$/i.test(name) || !fs.existsSync(src)) return res.status(404).end();
+  res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+  if (sharp) {
+    try {
+      const out = path.join(RECIPE_THUMBS, name.replace(/\.[a-z0-9]+$/i, '') + '.jpg');
+      if (!fs.existsSync(out)) {
+        fs.mkdirSync(RECIPE_THUMBS, { recursive: true });
+        await sharp(src).rotate().resize(560, 560, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 76, mozjpeg: true }).toFile(out + '.tmp');
+        fs.renameSync(out + '.tmp', out);
+      }
+      return res.sendFile(out);
+    } catch (e) { console.warn('[recipes] thumbnail failed for ' + name + ': ' + e.message); }
+  }
+  res.sendFile(src); // no sharp: the photo itself
+});
 app.use('/photos', express.static(path.join(store.PHOTO_DIR), { maxAge: '30d', immutable: true }));
 app.use('/shared', express.static(path.join(PUBLIC, 'shared'), { maxAge: '7d' }));
 app.use('/icons', express.static(path.join(PUBLIC, 'icons'), { maxAge: '7d' }));

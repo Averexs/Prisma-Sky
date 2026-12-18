@@ -1412,9 +1412,33 @@
     return h ? h + ' hr' + (mm ? ' ' + mm + ' min' : '') : mm + ' min';
   }
   function recipeThumb(r, cls) {
-    if (r && r.image) return '<span class="rthumb ' + (cls || '') + '" style="background-image:url(' + esc(r.image) + ')"></span>';
+    if (r && r.image) {
+      // the grid uses a small copy of the photo, loaded as its card scrolls near (see lazyBg)
+      var src = r.image.indexOf('/photos/recipes/') === 0 ? r.image.replace('/photos/recipes/', '/photos/recipes/thumbs/') : r.image;
+      return '<span class="rthumb ' + (cls || '') + '" data-bg="' + esc(src) + '"></span>';
+    }
     return '<span class="rthumb emoji ' + (cls || '') + '">' + esc((r && r.icon) || '🍽️') + '</span>';
   }
+  // Set background photos only when they come near the screen, so a long list doesn't
+  // decode every photo at once. Old browsers without IntersectionObserver load them all.
+  var bgObserver = null;
+  function lazyBg(root) {
+    var els = toArr((root || document).querySelectorAll('[data-bg]'));
+    if (!els.length) return;
+    function show(el) { var u = el.getAttribute('data-bg'); el.removeAttribute('data-bg'); el.style.backgroundImage = 'url(' + u + ')'; }
+    if (!window.IntersectionObserver) { each(els, show); return; }
+    if (!bgObserver) bgObserver = new IntersectionObserver(function (entries) {
+      each(entries, function (en) { if (en.isIntersecting) { bgObserver.unobserve(en.target); show(en.target); } });
+    }, { rootMargin: '600px 0px' });
+    each(els, function (el) { bgObserver.observe(el); });
+  }
+  // catch photos wherever they're drawn (pages, widgets, pop-ups)
+  (function () {
+    var pending = false;
+    function soon() { if (pending) return; pending = true; setTimeout(function () { pending = false; lazyBg(document); }, 0); }
+    if (window.MutationObserver) new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true });
+    else setInterval(function () { lazyBg(document); }, 500);
+  })();
   function loadRecipe(id, cb) {
     req('GET', '/api/recipes/' + id, null, function (err, r) {
       if (err) { toast('⚠️ ' + err); return; }

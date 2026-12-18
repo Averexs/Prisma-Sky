@@ -4,6 +4,16 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.22.1 — 2026-12-17
+
+### Changed
+- **Smoother scrolling on the Recipes page,** especially on a Raspberry Pi.
+  - The recipe grid now uses small copies of the recipe photos (560 px), made once by the server, instead of the full-size photos (up to 1400 px).
+  - Photos load as their cards come near the screen rather than all at once.
+  - Cards far off screen aren't drawn until you scroll toward them.
+  - In a test with 120 recipes on a slowed-down screen, stutters while scrolling went from 27 to none, and opening the page loaded 12 small photos instead of 120 full-size ones.
+  - Opening a recipe still shows its full-size photo.
+
 ## 1.22.0 — 2026-12-17
 
 ### Added

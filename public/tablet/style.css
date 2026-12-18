@@ -516,6 +516,8 @@ body.portrait .rc-wrap { padding-left: 1rem; }
 .rc-tags .chip.on { background: var(--accent); color: var(--accent-text); }
 .rc-grid { margin: 0 -0.4rem; }
 .rc-card { display: inline-block; vertical-align: top; width: 23%; margin: 0 1% 1rem; background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); position: relative; }
+/* cards far off screen aren't drawn until you scroll near them (a big saving on a Raspberry Pi) */
+.rc-card { content-visibility: auto; contain-intrinsic-size: auto 14rem; }
 body.portrait .rc-card { width: 31.3%; }
 .rc-card .rthumb.big.emoji { font-size: 3.4rem; }
 .rc-card .rthumb.big.emoji { padding-bottom: 0; height: 9rem; line-height: 9rem; }

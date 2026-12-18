@@ -488,6 +488,7 @@ async function downloadImage(url, id) {
 function deleteImage(webPath) {
   if (!webPath || webPath.indexOf('/photos/recipes/') !== 0) return;
   try { fs.unlinkSync(path.join(RECIPE_DIR, path.basename(webPath))); } catch (e) {}
+  try { fs.unlinkSync(path.join(RECIPE_DIR, 'thumbs', path.basename(webPath).replace(/\.[a-z0-9]+$/i, '') + '.jpg')); } catch (e) {}
 }
 
 // ---------------------------------------------------------------- recipe files from other apps
