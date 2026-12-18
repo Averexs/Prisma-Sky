@@ -4,6 +4,15 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.22.0 — 2026-12-17
+
+### Added
+- **Evening dimming.** Under **Admin → Sleep & screensaver**, turn on **Dim the screen in the evening**.
+  - Choose the hours (8 pm to 7 am by default) and how bright the screen stays, from 10% to 90%.
+  - The dashboard fades gently darker for those hours and back up afterwards. Taps work as normal.
+  - **Brighten while someone is using it** brings full brightness back after a tap, then dims again once the screen has been left alone for the "stay awake" time.
+  - It follows the household clock, like sleep, and works on the iPad and the Raspberry Pi. Web pages can't change the real backlight, so the dashboard darkens what it shows.
+
 ## 1.21.2 — 2026-12-16
 
 ### Changed

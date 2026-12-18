@@ -867,3 +867,6 @@ html.osk-open #app, html.osk-open .modal-bg { bottom: var(--osk-h, 0); }
 @media (hover: none) and (pointer: coarse) { html, body, * { cursor: none !important; } }
 html.no-cursor, html.no-cursor * { cursor: none !important; }
 img { -webkit-user-drag: none; }
+
+/* night dimming: fades the whole dashboard darker; taps go straight through */
+#nightdim { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; opacity: 0; pointer-events: none; z-index: 400; -webkit-transition: opacity 3s ease; transition: opacity 3s ease; }

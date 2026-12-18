@@ -95,6 +95,24 @@
     return start <= end ? (hm >= start && hm < end) : (hm >= start || hm < end);
   }
   function nowHM() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  // Night dimming: a black layer over everything (taps go through it) that fades in
+  // during the dimming hours. Web pages can't set the real backlight, so this keeps the
+  // light down instead.
+  // a tap while dimmed: brighten straight away if that's switched on
+  function dimPoke() { var el = $('nightdim'); if (el && el.style.opacity && el.style.opacity !== '0') applyDim(); }
+  function applyDim() {
+    var st = S.data && settings(), d = st && st.dimming;
+    var el = $('nightdim');
+    if (!el) { el = document.createElement('div'); el.id = 'nightdim'; document.body.appendChild(el); }
+    var target = 0;
+    if (d && d.enabled && d.start && d.end && inRange(homeHM(), d.start, d.end)) {
+      var lvl = Math.max(10, Math.min(100, Number(d.level) || 40));
+      target = (100 - lvl) / 100;
+      var stay = Math.max(1, Number(st.sleep && st.sleep.wakeMinutes) || 2) * 60000;
+      if (d.brightenOnTap && Date.now() - S.lastInteract < stay) target = 0;
+    }
+    if (el.style.opacity !== String(target)) el.style.opacity = String(target);
+  }
   // The household's time of day: the server's clock (docker-compose TZ) when it has one.
   function homeHM() { var sc = S.srvClock; return sc && sc.tz && sc.time ? sc.time : nowHM(); }
 
@@ -258,6 +276,7 @@
 
   // ------------------------------------------------------------------ theme & scale
   function applyTheme() {
+    try { applyDim(); } catch (e) {}
     if (window.PrismaOSK) window.PrismaOSK.setMode(settings().keyboard || 'auto');
     var t = settings().theme || {};
     var root = document.documentElement.style;
@@ -2260,7 +2279,7 @@
   // the DOM is re-rendered mid-touch. We detect taps ourselves from touch events,
   // fire the action immediately on touchend, and suppress the later ghost click.
   function runAction(el, target) {
-    S.lastInteract = Date.now();
+    S.lastInteract = Date.now(); dimPoke();
     var a = el.getAttribute('data-a');
     if (A[a]) A[a](el.getAttribute('data-x'), el.getAttribute('data-y'), el, { target: target });
   }
@@ -2298,7 +2317,7 @@
   }
 
   document.addEventListener('touchstart', function (e) {
-    S.lastInteract = Date.now();
+    S.lastInteract = Date.now(); dimPoke();
     if (e.touches.length > 1) { touch = null; unpress(); return; }
     var t = e.touches[0];
     var sc = scroller(e.target);
@@ -2353,7 +2372,7 @@
       if (ev.preventDefault) ev.preventDefault();
       return;
     }
-    S.lastInteract = Date.now();
+    S.lastInteract = Date.now(); dimPoke();
     var el = closest(ev.target, 'data-a');
     if (el) runAction(el, ev.target);
   }, false);
@@ -2425,7 +2444,7 @@
     }, true);
   })();
   each(['mousedown', 'keydown'], function (t) {
-    document.addEventListener(t, function () { S.lastInteract = Date.now(); }, true);
+    document.addEventListener(t, function () { S.lastInteract = Date.now(); dimPoke(); }, true);
   });
 
   // ------------------------------------------------------------------ fx
@@ -2531,7 +2550,7 @@
 
   setInterval(function () { if (haVisible()) haCams(false); }, 10000);
   // The screensaver and sleep get their own check too, whatever page is showing.
-  setInterval(function () { safely(checkSaver); }, 15000);
+  setInterval(function () { safely(checkSaver); safely(applyDim); }, 15000);
   function poll() {
     req('GET', '/api/version', null, function (err, d) {
       if (err) {

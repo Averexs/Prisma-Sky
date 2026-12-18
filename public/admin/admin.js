@@ -822,11 +822,15 @@ const sleepPage = c => settingsPage(c, '🌙 Sleep & screensaver', 'The dashboar
   { k: 'screensaver.intervalSeconds', l: 'Seconds per photo', t: 'number', min: 3 },
   { k: 'screensaver.showClock', l: 'Show clock & weather on photos', t: 'checkbox' },
   { k: 'screensaver.shuffle', l: 'Shuffle photos', t: 'checkbox' },
+  { k: 'dimming.enabled', l: 'Dim the screen in the evening', t: 'checkbox', hint: 'Darkens the dashboard during these hours so it isn’t glaring at night. It fades gently in and out.' },
+  { k: 'dimming.start', l: 'Dim from', t: 'time' }, { k: 'dimming.end', l: 'Until', t: 'time' },
+  { k: 'dimming.level', l: 'Brightness while dimmed (%)', t: 'number', min: 10, max: 90, step: 10, def: 40, hint: '100 would be normal brightness. Lower is darker.' },
+  { k: 'dimming.brightenOnTap', l: 'Brighten while someone is using it', t: 'checkbox', hint: 'Back to full brightness after a tap, then dims again once nobody has touched it for the “stay awake” time below.' },
   { k: 'sleep.enabled', l: 'Nightly sleep mode', t: 'checkbox' },
   { k: 'sleep.start', l: 'Sleep at', t: 'time' }, { k: 'sleep.end', l: 'Wake at', t: 'time' },
   { k: 'sleep.mode', l: 'While asleep show', t: 'select', o: [['clock', 'Dim clock'], ['dim', 'Darkened screen with clock'], ['black', 'Black screen'], ['photos', 'Photo slideshow'], ['off', 'Turn the screen off (Raspberry Pi with the Prisma Sky display helper)']] },
   { k: 'sleep.wakeMinutes', l: 'After a tap at night, stay awake for (minutes)', t: 'number', min: 1, max: 60, def: 2 }
-], ['screensaver', 'sleep']);
+], ['screensaver', 'dimming', 'sleep']);
 
 // ---------------------------------------------------------------- Smart Home (Home Assistant)
 const HA_ICON = { light: '💡', switch: '🔌', input_boolean: '🔘', fan: '🌀', climate: '🌡️', cover: '🪟', lock: '🔒', scene: '🎬', script: '📜', button: '🔲', input_button: '🔲',
