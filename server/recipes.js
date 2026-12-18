@@ -84,7 +84,8 @@ async function fetchLimited(url, maxBytes, accept) {
       let body = ''; try { body = (await res.text()).slice(0, 20000); } catch (e) {}
       const prot = protectionName(res.headers, body);
       const detail = 'HTTP ' + res.status + (prot ? ' from ' + prot : '');
-      if (res.status === 403 || res.status === 429 || res.status === 503 || res.status === 401) throw Object.assign(new Error(BLOCKED_MSG), { blocked: true, detail });
+      const retryAfter = parseInt(res.headers.get('retry-after'), 10);
+      if (res.status === 403 || res.status === 429 || res.status === 503 || res.status === 401) throw Object.assign(new Error(BLOCKED_MSG), { blocked: true, detail, status: res.status, retryAfter: retryAfter > 0 ? retryAfter : 0 });
       throw Object.assign(new Error('The website answered with HTTP ' + res.status), { detail });
     }
     const reader = res.body.getReader();
@@ -370,6 +371,18 @@ async function importFromUrl(input) {
 // When a site's bot check turns Prisma Sky away, its most recent copy usually still has
 // the recipe card. "id_" asks for the page exactly as the site sent it, without the
 // archive's toolbar; "im_" does the same for the photo.
+// The Internet Archive limits how fast anyone may ask (HTTP 429, "too many requests") and
+// expects you to wait a little and ask again, so do that: as long as it says, up to 3 tries.
+async function archiveFetch(url, maxBytes, accept) {
+  for (let attempt = 1; ; attempt++) {
+    try { return await fetchLimited(url, maxBytes, accept); }
+    catch (e) {
+      if ((e.status !== 429 && e.status !== 503) || attempt >= 3) throw e;
+      const wait = Math.min(15, e.retryAfter || (attempt === 1 ? 4 : 9));
+      await new Promise(r => setTimeout(r, wait * 1000));
+    }
+  }
+}
 async function fromArchive(url, trace) {
   let snap = null;
   try {
@@ -380,7 +393,7 @@ async function fromArchive(url, trace) {
   if (!snap || !snap.available || !/^2\d\d$/.test(String(snap.status || '200')) || !/^\d{14}$/.test(String(snap.timestamp))) { trace.push('Internet Archive: no saved copy of this page'); return null; }
   const ts = String(snap.timestamp);
   try {
-    const page = await fetchLimited('https://web.archive.org/web/' + ts + 'id_/' + url, MAX_PAGE, 'text/html,application/xhtml+xml,*/*;q=0.8');
+    const page = await archiveFetch('https://web.archive.org/web/' + ts + 'id_/' + url, MAX_PAGE, 'text/html,application/xhtml+xml,*/*;q=0.8');
     const r = parseRecipeHtml(page.buffer.toString('utf8'), url);
     if (!r.complete) { trace.push('Internet Archive: copy from ' + ts.slice(0, 4) + ' has no recipe data'); return null; }
     // the photo, from the archive too (the site would turn the photo download away as well)
@@ -389,7 +402,7 @@ async function fromArchive(url, trace) {
     r.archived = ts.slice(0, 4) + '-' + ts.slice(4, 6) + '-' + ts.slice(6, 8);
     trace.push('Internet Archive: recipe found in the copy from ' + r.archived);
     return r;
-  } catch (e) { trace.push('Internet Archive: ' + (e.detail || e.message)); return null; }
+  } catch (e) { trace.push('Internet Archive: ' + (e.detail || e.message) + (e.status === 429 ? ' (busy; it asked Prisma Sky to slow down — try again in a minute)' : '')); return null; }
 }
 
 // Import from a page the user's own browser already opened (bookmark or iOS
@@ -481,7 +494,8 @@ async function saveImageBuffer(buf, id) {
   return '/photos/recipes/' + file;
 }
 async function downloadImage(url, id) {
-  const img = await fetchLimited(url, MAX_IMAGE, 'image/avif,image/webp,image/*,*/*;q=0.8');
+  const get = /^https:\/\/web\.archive\.org\//.test(url) ? archiveFetch : fetchLimited;
+  const img = await get(url, MAX_IMAGE, 'image/avif,image/webp,image/*,*/*;q=0.8');
   if (!/^image\//i.test(img.type) && !sharp) throw new Error('Not an image');
   return saveImageBuffer(img.buffer, id);
 }

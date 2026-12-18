@@ -4,6 +4,12 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.22.2 — 2026-12-18
+
+### Fixed
+- **Recipe import from blocked sites gives up less easily.** The Internet Archive sometimes answers "too many requests" (HTTP 429) and expects you to wait and ask again. Prisma Sky used to give up straight away. It now waits as long as the Archive asks, up to 3 tries, for both the page and its photo. If the Archive is still busy, the message says so and suggests trying again in a minute.
+- The dashboard waits up to 2 minutes for a recipe import, instead of 25 seconds, so a slow import through the Archive isn't cut off.
+
 ## 1.22.1 — 2026-12-17
 
 ### Changed

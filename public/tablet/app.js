@@ -117,12 +117,12 @@
   function homeHM() { var sc = S.srvClock; return sc && sc.tz && sc.time ? sc.time : nowHM(); }
 
   // ------------------------------------------------------------------ network
-  function req(method, url, body, cb) {
+  function req(method, url, body, cb, timeoutMs) {
     var x = new XMLHttpRequest();
     if (method === 'GET') url += (url.indexOf('?') === -1 ? '?' : '&') + '_=' + Date.now();
     x.open(method, url, true);
     x.setRequestHeader('Content-Type', 'application/json');
-    x.timeout = 25000;
+    x.timeout = timeoutMs || 25000;
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
       var data = null;
@@ -1839,7 +1839,7 @@
     if (!t) { addMessage('Paste a link to a recipe, or copy the recipe’s text and paste it here.'); return; }
     var ta = $('f-rpaste'); if (ta) ta.blur();
     if (looksLikeLink(t)) {
-      addBusy(true, 'Opening the recipe page… this can take up to 30 seconds');
+      addBusy(true, 'Opening the recipe page… this can take up to a minute');
       req('POST', '/api/recipes/import', { url: t }, function (err, r) {
         addBusy(false);
         if (err) {
@@ -1852,7 +1852,7 @@
         }
         closeModal();
         recipeForm(r, true);
-      });
+      }, 120000); // a blocked site can mean trying a browser and the Internet Archive too
     } else {
       addBusy(true, 'Reading the recipe…');
       req('POST', '/api/recipes/parse-text', { text: t }, function (err, r) {
