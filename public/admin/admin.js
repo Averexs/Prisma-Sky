@@ -1196,6 +1196,72 @@ function wireBrowserImportPanel(c) {
   if (go) go.onclick = e => { e.preventDefault(); $('#bm-panel').scrollIntoView({ behavior: 'smooth' }); };
 }
 
+// RecipeSage sync: recipes come over from a RecipeSage account (one way),
+// using an access token the user creates in RecipeSage.
+let rsPoll = null;
+function wireRecipeSage(c) {
+  const box = $('#rs-body', c);
+  if (!box) return;
+  const when = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString(); };
+  const draw = st => {
+    if (!document.body.contains(box)) return;
+    const busy = st.running;
+    const prog = busy && st.status ? `${esc(st.status.phase || 'Syncing…')}${st.status.total ? ` ${st.status.done} of ${st.status.total}` : ''}` : '';
+    const last = st.last ? `<p class="hint" style="margin:10px 0 0;color:${st.last.ok ? 'var(--muted)' : 'var(--danger,#d33)'}">${st.last.ok ? '✓' : '⚠️'} Last sync ${when(st.last.at)}: ${esc(st.last.message)}</p>` : '';
+    if (!st.tokenSet) {
+      box.innerHTML = `<p class="hint" style="margin-top:0">Bring your RecipeSage recipes over automatically and keep them up to date — no export files. Changes go one way: RecipeSage → Prisma Sky.</p>
+        <ol class="hint" style="margin:0 0 10px 18px;padding:0;line-height:1.6">
+          <li>In RecipeSage, open <b>Settings → Connected Apps</b> and scroll to <b>Create an Access Token</b>.</li>
+          <li>Name it <b>Prisma Sky</b>. Under <b>What can this token do?</b> tick only <b>See your recipes and labels</b>, pick when it expires, and tap <b>Create Token</b>.</li>
+          <li>Copy the token (RecipeSage shows it only once) and paste it here.</li></ol>
+        <div class="row"><input type="password" id="rs-token" placeholder="Paste your RecipeSage access token" autocomplete="off" style="flex:1;min-width:220px"><button class="btn primary" id="rs-save">Connect and sync</button></div>
+        <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Self-hosted RecipeSage?</summary>
+          <div class="f" style="margin-top:8px"><label>RecipeSage API address</label><input id="rs-api" placeholder="${esc(st.defaultApi)}" value="${esc(st.api)}"><span class="hint">Leave empty for recipesage.com. For your own server, use its API address, e.g. https://recipes.example.com/api/</span></div></details>
+        ${last}`;
+      $('#rs-save', box).onclick = async () => {
+        const token = $('#rs-token', box).value.trim();
+        if (!token) { toast('Paste the access token first', true); return; }
+        try {
+          await api('PUT', '/api/admin/recipesage', { token, api: $('#rs-api', box).value });
+          draw(await api('POST', '/api/admin/recipesage/sync', {})); follow();
+        } catch (e) { toast(e.message, true); }
+      };
+      return;
+    }
+    box.innerHTML = `<p class="hint" style="margin-top:0">Connected with token <code>${esc(st.tokenHint)}</code>${st.api ? ' to ' + esc(st.api) : ''} · ${st.linked} recipe${st.linked === 1 ? '' : 's'} from RecipeSage.
+        Changes go one way: edit recipes in RecipeSage — edits made here are replaced the next time that recipe changes in RecipeSage.</p>
+      <div class="row" style="align-items:center"><button class="btn primary" id="rs-sync" ${busy ? 'disabled' : ''}>🔄 Sync now</button><span class="hint" style="margin:0;color:var(--muted)">${prog}</span></div>
+      ${last}
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="rs-auto" ${st.auto ? 'checked' : ''}> Sync automatically every 6 hours</label>
+      <label class="check"><input type="checkbox" id="rs-rm" ${st.removeDeleted ? 'checked' : ''}> Remove recipes here when they’re deleted in RecipeSage</label>
+      ${st.skipped ? `<p class="hint" style="margin:8px 0 0">${st.skipped} RecipeSage recipe${st.skipped === 1 ? '' : 's'} you deleted here won’t come back. <a href="#" id="rs-restore">Bring them back</a></p>` : ''}
+      <div class="row" style="margin-top:12px"><button class="btn small" id="rs-new">Use a different token</button><button class="btn small ghost danger" id="rs-off">Disconnect</button></div>`;
+    $('#rs-sync', box).onclick = async () => { try { draw(await api('POST', '/api/admin/recipesage/sync', {})); follow(); } catch (e) { toast(e.message, true); } };
+    $('#rs-auto', box).onchange = e => api('PUT', '/api/admin/recipesage', { auto: e.target.checked }).then(() => toast(e.target.checked ? 'Automatic sync is on' : 'Automatic sync is off'), err => toast(err.message, true));
+    $('#rs-rm', box).onchange = e => api('PUT', '/api/admin/recipesage', { removeDeleted: e.target.checked }).catch(err => toast(err.message, true));
+    const rest = $('#rs-restore', box);
+    if (rest) rest.onclick = async e => { e.preventDefault(); try { draw(await api('POST', '/api/admin/recipesage/restore', {})); follow(); } catch (err) { toast(err.message, true); } };
+    $('#rs-new', box).onclick = () => draw(Object.assign({}, st, { tokenSet: false, last: null }));
+    $('#rs-off', box).onclick = async () => {
+      if (!confirm('Disconnect RecipeSage? Your recipes stay in Prisma Sky; they just stop syncing.')) return;
+      try { await api('POST', '/api/admin/recipesage/unlink', {}); draw(await api('PUT', '/api/admin/recipesage', { clearToken: true })); toast('RecipeSage disconnected'); } catch (e) { toast(e.message, true); }
+    };
+  };
+  // While a sync runs, check on it every 2 seconds and refresh the recipe grid at the end.
+  const follow = () => {
+    clearTimeout(rsPoll);
+    rsPoll = setTimeout(async () => {
+      if (!document.body.contains(box)) return;
+      let st; try { st = await api('GET', '/api/admin/recipesage'); } catch (e) { return; }
+      if (st.running) { draw(st); follow(); return; }
+      if (st.last) toast(st.last.ok ? 'RecipeSage: ' + st.last.message : st.last.message, !st.last.ok);
+      if (document.querySelector('.dlg-bg')) { draw(st); return; }
+      const y = window.scrollY; await reload(); render(); window.scrollTo(0, y);
+    }, 2000);
+  };
+  api('GET', '/api/admin/recipesage').then(st => { draw(st); if (st.running) follow(); }, e => { box.innerHTML = `<p class="hint">${esc(e.message)}</p>`; });
+}
+
 // Recipe files exported from other apps (RecipeSage JSON-LD, Tandoor, …)
 function wireFileImport(c) {
   const input = $('#fi-file', c), drop = $('#fi-drop', c), out = $('#fi-preview', c);
@@ -1270,6 +1336,7 @@ SECTIONS.recipes = c => {
       <textarea id="rc-url" rows="4" placeholder="https://www.example.com/best-lasagna&#10;&#10;— or paste the recipe itself: title, ingredients and steps"></textarea></label>
       <div class="row" style="margin-top:10px"><button class="btn primary" id="rc-import">Add recipe</button><span id="rc-busy" class="hint" style="color:var(--muted)"></span></div>
       <p class="hint" id="rc-msg" style="margin:10px 0 0;color:var(--muted)">Prisma Sky opens the page like a browser and reads the recipe. You can check everything before saving.</p></div>
+    <div class="panel" id="rs-panel"><h2>Sync with RecipeSage</h2><div id="rs-body"><p class="hint">Loading…</p></div></div>
     <div class="panel" id="fi-panel"><h2>Import from another app</h2>
       <p class="hint" style="margin-top:0">Moving from RecipeSage, Tandoor or another recipe app? Export your recipes as <b>JSON-LD</b> and bring them all in at once.
       In RecipeSage: <b>Settings → Export Recipe Data → JSON-LD</b>.</p>
@@ -1310,6 +1377,7 @@ SECTIONS.recipes = c => {
   $('#rc-import').onclick = doImport;
   wireFileImport(c);
   wireBrowserImportPanel(c);
+  wireRecipeSage(c);
   $('#rc-url').onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) doImport(); };
   $('#rc-filter').oninput = e => { const q = e.target.value.toLowerCase(); $$('.rc-card', c).forEach(x => x.style.display = x.dataset.t.includes(q) ? '' : 'none'); };
   $$('.rc-card', c).forEach(el => el.onclick = async () => editRecipe(await api('GET', '/api/recipes/' + el.dataset.id), false));
@@ -1327,11 +1395,12 @@ function editRecipe(r, isNew) {
     { k: 'tagsText', l: 'Tags (comma separated)', ph: 'dinner, chicken, quick' }, { k: 'url', l: 'Source link', t: 'url' }
   ];
   const obj = Object.assign({}, r, { ingredientsText: (r.ingredients || []).join('\n'), stepsText: (r.steps || []).join('\n'), tagsText: (r.tags || []).join(', ') });
+  const synced = r.recipeSage && r.recipeSage.id ? '<div class="hint" style="margin:0 0 10px;color:var(--muted)">🔄 Synced from RecipeSage. Edits here are replaced the next time this recipe changes in RecipeSage.</div>' : '';
   const warn = isNew && r.archived ? `<div class="warn">That website turned Prisma Sky away, so this recipe comes from the Internet Archive’s copy of the page, saved ${esc(r.archived)}. Check it matches the current recipe before saving.</div>`
     : isNew && r.url && r.complete === false ? '<div class="warn">Couldn’t find full recipe details on that page — fill in what’s missing.</div>'
     : isNew && r.clipped ? '<div class="warn">This page had no recipe card, so Prisma Sky read it from the page. Please check the ingredients and steps.</div>'
     : isNew && r.fromText ? '<div class="warn">Check that the ingredients and steps landed in the right boxes, then save.</div>' : '';
-  const dlg = dialog(isNew ? (r.url ? 'Imported recipe — review & save' : 'New recipe') : 'Edit recipe', `${warn}
+  const dlg = dialog(isNew ? (r.url ? 'Imported recipe — review & save' : 'New recipe') : 'Edit recipe', `${synced}${warn}
     <div class="rc-photo-row">${img ? `<span class="rthumb big" id="rc-img" style="background-image:url('${esc(img)}')"></span>` : `<span class="rthumb big emoji" id="rc-img">📷</span>`}
       <div><label class="btn small">Choose photo<input type="file" id="rc-file" accept="image/*" hidden></label>
       ${img ? '<button class="btn small ghost danger" id="rc-rm" type="button">Remove photo</button>' : ''}

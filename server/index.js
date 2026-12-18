@@ -9,6 +9,7 @@ const calendar = require('./calendar');
 const ha = require('./homeassistant');
 const weather = require('./weather');
 const recipes = require('./recipes');
+const recipeSage = require('./recipesage');
 
 let sharp = null;
 try { sharp = require('sharp'); } catch (e) { console.warn('[photos] sharp not available, photos will not be resized'); }
@@ -584,6 +585,7 @@ app.delete('/api/recipes/:id', editingAllowed('recipes'), (req, res) => {
   recipes.deleteImage(r.image);
   d.recipes = d.recipes.filter(x => x.id !== r.id);
   d.meals.forEach(m => { if (m.recipeId === r.id) m.recipeId = ''; });
+  if (r.recipeSage && r.recipeSage.id) recipeSage.forget(r.recipeSage.id);
   store.touch(); res.json({ ok: true });
 });
 app.post('/api/recipes/:id/photo', editingAllowed('recipes'), recipeUpload.single('photo'), async (req, res) => {
@@ -679,6 +681,7 @@ app.use('/api/admin', requireAdmin);
 app.get('/api/admin/db', (req, res) => {
   const d = JSON.parse(JSON.stringify(db()));
   if (d.homeassistant) d.homeassistant = ha.adminConfig();
+  if (d.recipeSage) d.recipeSage = recipeSage.adminConfig();
   res.json(Object.assign(d, { calendarStatus: calendar.status() }));
 });
 
@@ -750,6 +753,17 @@ app.get('/api/admin/ha/go2rtc', async (req, res) => {
   try { res.json({ streams: await ha.go2rtcStreams(req.query.url) }); }
   catch (e) { res.status(400).json({ error: e.name === 'TimeoutError' ? 'Couldn’t reach go2rtc at that address. Check it and that port 1984 is open on Frigate.' : (e.cause ? 'Couldn’t reach go2rtc at that address. Check it and that port 1984 is open on Frigate.' : e.message) }); }
 });
+// RecipeSage sync (one way, RecipeSage → Prisma Sky)
+app.get('/api/admin/recipesage', (req, res) => res.json(recipeSage.adminConfig()));
+app.put('/api/admin/recipesage', (req, res) => { recipeSage.saveConfig(req.body || {}); res.json(recipeSage.adminConfig()); });
+app.post('/api/admin/recipesage/sync', (req, res) => {
+  const p = recipeSage.sync('manual');
+  p.catch(() => {});
+  // Answer straight away; the admin page follows progress with GET.
+  res.json(recipeSage.adminConfig());
+});
+app.post('/api/admin/recipesage/unlink', (req, res) => { const n = recipeSage.unlink(); res.json(Object.assign({ unlinked: n }, recipeSage.adminConfig())); });
+app.post('/api/admin/recipesage/restore', (req, res) => { recipeSage.restoreSkipped(); const p = recipeSage.sync('manual'); p.catch(() => {}); res.json(recipeSage.adminConfig()); });
 app.get('/api/admin/ha', (req, res) => res.json({ config: ha.adminConfig(), status: ha.getStatus(), layout: ha.layout() }));
 app.put('/api/admin/ha', (req, res) => {
   try { ha.saveConfig(req.body || {}); } catch (e) { return bad(res, e.message === 'Invalid URL' ? 'That Home Assistant address doesn’t look right' : e.message); }
@@ -954,6 +968,7 @@ setInterval(() => {
 }, 24 * 3600 * 1000);
 
 ha.start();
+recipeSage.start();
 let httpServer = null;
 // Is the port free on IPv4 too? Windows lets a program hold it on IPv4 only while
 // Node can still open it on IPv6, and tablets connect over IPv4.
