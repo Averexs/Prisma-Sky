@@ -762,7 +762,18 @@ app.post('/api/admin/recipesage/sync', (req, res) => {
   // Answer straight away; the admin page follows progress with GET.
   res.json(recipeSage.adminConfig());
 });
-app.post('/api/admin/recipesage/unlink', (req, res) => { const n = recipeSage.unlink(); res.json(Object.assign({ unlinked: n }, recipeSage.adminConfig())); });
+// Sign in with the RecipeSage email and password; only the sign-in token is kept.
+app.post('/api/admin/recipesage/login', async (req, res) => {
+  try { await recipeSage.login(req.body || {}); }
+  catch (e) { return bad(res, e.message, e.code === 'login' ? 400 : 502); }
+  recipeSage.sync('manual').catch(() => {});
+  res.json(recipeSage.adminConfig());
+});
+app.post('/api/admin/recipesage/disconnect', async (req, res) => {
+  recipeSage.unlink();
+  await recipeSage.disconnect();
+  res.json(recipeSage.adminConfig());
+});
 app.post('/api/admin/recipesage/restore', (req, res) => { recipeSage.restoreSkipped(); const p = recipeSage.sync('manual'); p.catch(() => {}); res.json(recipeSage.adminConfig()); });
 app.get('/api/admin/ha', (req, res) => res.json({ config: ha.adminConfig(), status: ha.getStatus(), layout: ha.layout() }));
 app.put('/api/admin/ha', (req, res) => {

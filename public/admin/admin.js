@@ -1210,41 +1210,53 @@ function wireRecipeSage(c) {
     const last = st.last ? `<p class="hint" style="margin:10px 0 0;color:${st.last.ok ? 'var(--muted)' : 'var(--danger,#d33)'}">${st.last.ok ? '✓' : '⚠️'} Last sync ${when(st.last.at)}: ${esc(st.last.message)}</p>` : '';
     if (!st.tokenSet) {
       box.innerHTML = `<p class="hint" style="margin-top:0">Bring your RecipeSage recipes over automatically and keep them up to date — no export files. Changes go one way: RecipeSage → Prisma Sky.</p>
-        <ol class="hint" style="margin:0 0 10px 18px;padding:0;line-height:1.6">
-          <li>In RecipeSage, open <b>Settings → Connected Apps</b> and scroll to <b>Create an Access Token</b>.</li>
-          <li>Name it <b>Prisma Sky</b>. Under <b>What can this token do?</b> tick only <b>See your recipes and labels</b>, pick when it expires, and tap <b>Create Token</b>.</li>
-          <li>Copy the token (RecipeSage shows it only once) and paste it here.</li></ol>
-        <div class="row"><input type="password" id="rs-token" placeholder="Paste your RecipeSage access token" autocomplete="off" style="flex:1;min-width:220px"><button class="btn primary" id="rs-save">Connect and sync</button></div>
+        <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+          <div class="f"><label>RecipeSage email</label><input type="email" id="rs-email" autocomplete="off" value="${esc(st.email || '')}"></div>
+          <div class="f"><label>RecipeSage password</label><input type="password" id="rs-pass" autocomplete="off"></div></div>
+        <div class="row" style="margin-top:10px;align-items:center"><button class="btn primary" id="rs-login">Sign in and sync</button><span class="hint" id="rs-msg" style="margin:0;color:var(--muted)"></span></div>
+        <p class="hint" style="margin:10px 0 0">Prisma Sky signs in to RecipeSage once and keeps only the sign-in RecipeSage gives back — your password isn’t saved. The sign-in stays on this server and is never sent to the tablets. It lasts as long as Prisma Sky keeps syncing; signing out of all devices in RecipeSage ends it.</p>
         <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Self-hosted RecipeSage?</summary>
-          <div class="f" style="margin-top:8px"><label>RecipeSage API address</label><input id="rs-api" placeholder="${esc(st.defaultApi)}" value="${esc(st.api)}"><span class="hint">Leave empty for recipesage.com. For your own server, use its API address, e.g. https://recipes.example.com/api/</span></div></details>
+          <div class="f" style="margin-top:8px"><label>RecipeSage API address</label><input id="rs-api" placeholder="${esc(st.defaultApi)}" value="${esc(st.api)}"><span class="hint">Leave empty for recipesage.com. For your own server, use its API address, e.g. http://192.168.1.20:3000/api/</span></div></details>
+        <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Use an access token instead</summary>
+          <p class="hint" style="margin:8px 0">Newer RecipeSage versions can create read-only access tokens under <b>Settings → Connected Apps</b> (not on recipesage.com yet). Tick only <b>See your recipes and labels</b>.</p>
+          <div class="row"><input type="password" id="rs-token" placeholder="Paste a RecipeSage access token" autocomplete="off" style="flex:1;min-width:220px"><button class="btn" id="rs-save">Connect with token</button></div></details>
         ${last}`;
-      $('#rs-save', box).onclick = async () => {
+      const go = async (btn, fn) => {
+        btn.disabled = true; $('#rs-msg', box).textContent = 'Signing in…';
+        try { draw(await fn()); follow(); }
+        catch (e) { $('#rs-msg', box).textContent = ''; toast(e.message, true); btn.disabled = false; }
+      };
+      $('#rs-login', box).onclick = e => {
+        const email = $('#rs-email', box).value.trim(), password = $('#rs-pass', box).value;
+        if (!email || !password) { toast('Enter your RecipeSage email and password', true); return; }
+        go(e.target, () => api('POST', '/api/admin/recipesage/login', { email, password, api: $('#rs-api', box).value }));
+      };
+      $('#rs-pass', box).onkeydown = e => { if (e.key === 'Enter') $('#rs-login', box).click(); };
+      $('#rs-save', box).onclick = e => {
         const token = $('#rs-token', box).value.trim();
         if (!token) { toast('Paste the access token first', true); return; }
-        try {
-          await api('PUT', '/api/admin/recipesage', { token, api: $('#rs-api', box).value });
-          draw(await api('POST', '/api/admin/recipesage/sync', {})); follow();
-        } catch (e) { toast(e.message, true); }
+        go(e.target, async () => { await api('PUT', '/api/admin/recipesage', { token, api: $('#rs-api', box).value }); return api('POST', '/api/admin/recipesage/sync', {}); });
       };
       return;
     }
-    box.innerHTML = `<p class="hint" style="margin-top:0">Connected with token <code>${esc(st.tokenHint)}</code>${st.api ? ' to ' + esc(st.api) : ''} · ${st.linked} recipe${st.linked === 1 ? '' : 's'} from RecipeSage.
+    const who = st.mode === 'login' ? `Signed in as <b>${esc(st.email)}</b>` : `Connected with token <code>${esc(st.tokenHint)}</code>`;
+    box.innerHTML = `<p class="hint" style="margin-top:0">${who}${st.api ? ' on ' + esc(st.api) : ''} · ${st.linked} recipe${st.linked === 1 ? '' : 's'} from RecipeSage.
         Changes go one way: edit recipes in RecipeSage — edits made here are replaced the next time that recipe changes in RecipeSage.</p>
       <div class="row" style="align-items:center"><button class="btn primary" id="rs-sync" ${busy ? 'disabled' : ''}>🔄 Sync now</button><span class="hint" style="margin:0;color:var(--muted)">${prog}</span></div>
       ${last}
       <label class="check" style="margin-top:12px"><input type="checkbox" id="rs-auto" ${st.auto ? 'checked' : ''}> Sync automatically every 6 hours</label>
       <label class="check"><input type="checkbox" id="rs-rm" ${st.removeDeleted ? 'checked' : ''}> Remove recipes here when they’re deleted in RecipeSage</label>
       ${st.skipped ? `<p class="hint" style="margin:8px 0 0">${st.skipped} RecipeSage recipe${st.skipped === 1 ? '' : 's'} you deleted here won’t come back. <a href="#" id="rs-restore">Bring them back</a></p>` : ''}
-      <div class="row" style="margin-top:12px"><button class="btn small" id="rs-new">Use a different token</button><button class="btn small ghost danger" id="rs-off">Disconnect</button></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn small" id="rs-new">${st.mode === 'login' ? 'Sign in again' : 'Use a different token'}</button><button class="btn small ghost danger" id="rs-off">Disconnect</button></div>`;
     $('#rs-sync', box).onclick = async () => { try { draw(await api('POST', '/api/admin/recipesage/sync', {})); follow(); } catch (e) { toast(e.message, true); } };
     $('#rs-auto', box).onchange = e => api('PUT', '/api/admin/recipesage', { auto: e.target.checked }).then(() => toast(e.target.checked ? 'Automatic sync is on' : 'Automatic sync is off'), err => toast(err.message, true));
     $('#rs-rm', box).onchange = e => api('PUT', '/api/admin/recipesage', { removeDeleted: e.target.checked }).catch(err => toast(err.message, true));
     const rest = $('#rs-restore', box);
     if (rest) rest.onclick = async e => { e.preventDefault(); try { draw(await api('POST', '/api/admin/recipesage/restore', {})); follow(); } catch (err) { toast(err.message, true); } };
-    $('#rs-new', box).onclick = () => draw(Object.assign({}, st, { tokenSet: false, last: null }));
+    $('#rs-new', box).onclick = () => draw(Object.assign({}, st, { tokenSet: false }));
     $('#rs-off', box).onclick = async () => {
       if (!confirm('Disconnect RecipeSage? Your recipes stay in Prisma Sky; they just stop syncing.')) return;
-      try { await api('POST', '/api/admin/recipesage/unlink', {}); draw(await api('PUT', '/api/admin/recipesage', { clearToken: true })); toast('RecipeSage disconnected'); } catch (e) { toast(e.message, true); }
+      try { draw(await api('POST', '/api/admin/recipesage/disconnect', {})); toast('RecipeSage disconnected'); } catch (e) { toast(e.message, true); }
     };
   };
   // While a sync runs, check on it every 2 seconds and refresh the recipe grid at the end.

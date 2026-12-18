@@ -22,23 +22,24 @@ Under **Admin → Recipes**, the **Advanced** panel has a **Save to Prisma Sky**
 
 If you keep your recipes in [RecipeSage](https://recipesage.com), Prisma Sky can copy them over and keep them up to date, with no export files.
 
-1. In RecipeSage, open **Settings → Connected Apps** and scroll to **Create an Access Token**.
-2. Name it *Prisma Sky*. Under **What can this token do?** tick only **See your recipes and labels**, choose when it expires, and tap **Create Token**.
-3. Copy the token. RecipeSage shows it only once.
-4. In Prisma Sky, open **Admin → Recipes → Sync with RecipeSage**, paste the token and click **Connect and sync**.
+1. Open **Admin → Recipes → Sync with RecipeSage**.
+2. Enter your RecipeSage email and password, and click **Sign in and sync**.
+
+Prisma Sky signs in to RecipeSage once and keeps only the sign-in RecipeSage gives back. Your password isn't saved. The sign-in stays on your server and is never sent to the tablets. It keeps working as long as Prisma Sky keeps syncing. If you **sign out of all devices** in RecipeSage, or don't sync for about two months, the panel asks you to sign in again.
 
 Your recipes arrive with their photos, sections, notes, times and labels (labels become tags). After that, Prisma Sky checks every 6 hours and only downloads recipes that are new or changed. **🔄 Sync now** checks right away.
 
 Good to know:
 
 - **Changes go one way**, from RecipeSage to Prisma Sky. Make edits in RecipeSage. An edit made in Prisma Sky stays until that recipe next changes in RecipeSage, then RecipeSage's version replaces it.
+- **Only your own recipes** come across, not ones shared by friends or waiting in your inbox.
 - **Recipes you already imported from a RecipeSage export file** are matched by name and linked, so you don't get doubles.
 - **Deleting a synced recipe in Prisma Sky** keeps it deleted; later syncs skip it. **Bring them back** in the sync panel undoes that.
 - **Recipes deleted in RecipeSage** stay in Prisma Sky unless you tick **Remove recipes here when they're deleted in RecipeSage**.
-- **Disconnect** stops syncing and keeps all the recipes. Deleting the token in RecipeSage does the same.
+- **Disconnect** stops syncing, signs Prisma Sky out of RecipeSage, and keeps all the recipes.
+- **Signed up with Google or Apple?** Your RecipeSage account has no password yet. Set one in RecipeSage's account settings, then sign in here with it.
 - **Self-hosted RecipeSage:** open **Self-hosted RecipeSage?** in the panel and enter your server's API address, for example `http://192.168.1.20:3000/api/`.
-
-The token can only read your recipes. Prisma Sky keeps it on your server and never sends it to the tablets.
+- **Access tokens:** newer RecipeSage versions can create read-only access tokens under **Settings → Connected Apps**. That page isn't on recipesage.com yet. If your RecipeSage has it, you can use **Use an access token instead**.
 
 ## Move from RecipeSage or another app
 

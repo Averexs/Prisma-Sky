@@ -1,8 +1,15 @@
 // Keeps Prisma Sky's recipes in step with a RecipeSage account (one way:
-// RecipeSage → Prisma Sky). It signs in with a personal access token the user
-// creates in RecipeSage (Settings → Connected Apps → Create an Access Token,
-// permission "See your recipes and labels") and reads recipes through RecipeSage's own MCP endpoint —
-// the documented way RecipeSage lets other apps use an account.
+// RecipeSage → Prisma Sky).
+//
+// Two ways to connect:
+//  - Sign in with the RecipeSage email and password. Prisma Sky signs in once
+//    through RecipeSage's public API (/compat/v2/users/login), keeps only the
+//    sign-in token RecipeSage hands back (never the password), and reads
+//    recipes through the same API. This works on recipesage.com today.
+//  - An access token (RecipeSage → Settings → Connected Apps), read through
+//    RecipeSage's MCP endpoint. That page is in RecipeSage's code but not yet
+//    released on recipesage.com; self-hosted servers built from recent code
+//    have it.
 //
 // Each synced recipe remembers its RecipeSage id and last-change time, so a
 // sync only downloads recipes that are new or changed since the last one.
@@ -21,19 +28,20 @@ function cfg() {
   if (!d.recipeSage || typeof d.recipeSage !== 'object') d.recipeSage = {};
   const c = d.recipeSage;
   if (c.token === undefined) c.token = '';
+  if (c.mode === undefined) c.mode = c.token ? 'token' : 'login';
   if (c.api === undefined) c.api = '';
   if (c.auto === undefined) c.auto = true;
   if (c.removeDeleted === undefined) c.removeDeleted = false;
   if (!Array.isArray(c.skipped)) c.skipped = [];
   return c;
 }
-function endpoint(c) {
+function apiBase(c) {
   let base = String(c.api || process.env.RECIPESAGE_API_URL || DEFAULT_API).trim();
   // No http(s):// typed: home-network addresses are usually plain http.
   if (!/^https?:\/\//i.test(base)) base = (/^(localhost|\d{1,3}(\.\d{1,3}){3}|[^\/:]+\.(local|lan|home|internal))([:\/]|$)/i.test(base) ? 'http://' : 'https://') + base;
-  base = base.replace(/\/+$/, '');
-  return /\/mcp$/i.test(base) ? base : base + '/mcp';
+  return base.replace(/\/+$/, '').replace(/\/(mcp|compat(\/v2)?)$/i, '');
 }
+const endpoint = c => apiBase(c) + '/mcp';
 
 // ---------------------------------------------------------------- MCP client
 // Streamable HTTP: JSON-RPC over POST; the answer comes back as JSON or as a
@@ -114,6 +122,122 @@ function client(token, url) {
   return { tool };
 }
 
+// ---------------------------------------------------------------- public API (sign in with email)
+async function rest(base, method, pathq, body, token, tries) {
+  tries = tries || 0;
+  const headers = { Accept: 'application/json', 'User-Agent': 'PrismaSky/' + VERSION + ' (+https://github.com/Averexs/prisma-sky)' };
+  if (body) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const url = base + '/compat/v2' + pathq;
+  let r;
+  try { r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(60000) }); }
+  catch (e) {
+    const why = e.cause && e.cause.code || e.message;
+    throw new RsError(/api\.recipesage\.com/.test(base)
+      ? 'Couldn’t reach RecipeSage (' + why + '). Check that the Prisma Sky server can reach the internet.'
+      : 'Couldn’t reach ' + base + ' (' + why + '). Check the RecipeSage API address.', 'network');
+  }
+  if (r.status === 429 && tries < 3) {
+    await sleep(Math.min(60, parseInt(r.headers.get('retry-after'), 10) || 10) * 1000);
+    return rest(base, method, pathq, body, token, tries + 1);
+  }
+  const text = await r.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch (e) {}
+  if (r.ok) return data;
+  const msg = data && (data.message || (data.error && data.error.message)) || '';
+  if (r.status === 429) throw new RsError('RecipeSage is limiting requests right now. Try again in a few minutes.', 'busy');
+  if (r.status === 404 && !msg) throw new RsError('No RecipeSage server was found at ' + base + '. Check the RecipeSage API address.', 'notfound');
+  if (r.status >= 500) throw new RsError('RecipeSage had a problem (HTTP ' + r.status + '). Try again later.', 'server');
+  const e = new RsError(msg || 'RecipeSage answered HTTP ' + r.status + '.', r.status === 401 ? 'auth' : 'http');
+  e.status = r.status; throw e;
+}
+
+// Signs in and returns { token, userId, email }. The password is not kept.
+async function signIn(email, password, conf) {
+  const base = apiBase(conf);
+  try {
+    const s = await rest(base, 'POST', '/users/login', { email: String(email).trim(), password: String(password) });
+    if (!s || !s.token) throw new RsError('RecipeSage didn’t send back a sign-in token.', 'proto');
+    return { token: s.token, userId: s.userId || '', email: s.email || String(email).trim() };
+  } catch (e) {
+    if (e.status === 404 || /not found/i.test(e.message)) throw new RsError('RecipeSage doesn’t know that email address.', 'login');
+    if (e.status === 403 || /password provided is incorrect/i.test(e.message)) throw new RsError('That password isn’t right. Check it and try again.', 'login');
+    if (e.status === 409 || /SSO|password setup/i.test(e.message)) throw new RsError('This RecipeSage account signs in with Google or Apple and has no password. In RecipeSage, open Settings → Account and set a password, then sign in here with it.', 'login');
+    throw e;
+  }
+}
+
+function restSource(conf) {
+  const base = apiBase(conf), token = conf.token;
+  const call = async (method, pathq, body) => {
+    try { return await rest(base, method, pathq, body, token); }
+    catch (e) {
+      if (e.code === 'auth') throw new RsError('RecipeSage signed Prisma Sky out (the sign-in may have expired, or you signed out everywhere). Sign in again.', 'auth');
+      throw e;
+    }
+  };
+  // RecipeSage keeps photos either as full web addresses or as paths on its API server.
+  const imageUrl = loc => {
+    if (!loc) return '';
+    if (/^https?:\/\//i.test(loc)) return loc;
+    try { return new URL(loc.replace(/^api\//, ''), base + '/').toString(); } catch (e) { return ''; }
+  };
+  const shape = x => Object.assign({}, x, {
+    labels: (x.recipeLabels || []).map(l => l && l.label && l.label.title).filter(Boolean),
+    images: (x.recipeImages || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0))
+      .map(i => ({ url: imageUrl(i && i.image && i.image.location) })).filter(i => i.url),
+    isOwnRecipe: !conf.userId || !x.userId || x.userId === conf.userId
+  });
+  return {
+    async list() {
+      const out = []; let offset = 0, total = Infinity;
+      while (offset < total && offset < 20000) {
+        const page = await call('POST', '/recipes/getRecipes', { folder: 'main', orderBy: 'updatedAt', orderDirection: 'desc', offset, limit: 200 });
+        const rs = (page && page.recipes) || [];
+        total = page && typeof page.totalCount === 'number' ? page.totalCount : offset + rs.length;
+        out.push(...rs.map(shape)); offset += rs.length;
+        status.phase = 'Looking at your RecipeSage recipes…'; status.done = out.length; status.total = total;
+        if (!rs.length) break;
+      }
+      return { list: out, complete: out.length >= total };
+    },
+    async get(ids) {
+      const got = []; let i = 0;
+      const worker = async () => {
+        while (i < ids.length) {
+          const id = ids[i++];
+          try { got.push(shape(await call('GET', '/recipes/getRecipe?id=' + encodeURIComponent(id)))); }
+          catch (e) { if (e.status === 404) continue; throw e; }
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      return got;
+    }
+  };
+}
+function mcpSource(conf) {
+  const c = client(conf.token, endpoint(conf));
+  return {
+    async list() {
+      const out = []; let offset = 0, total = Infinity;
+      while (offset < total && offset < 20000) {
+        const page = await c.tool('list_recipes', { folder: 'main', orderBy: 'updatedAt', orderDirection: 'desc', offset, limit: 100 });
+        const rs = page.recipes || [];
+        total = typeof page.totalCount === 'number' ? page.totalCount : offset + rs.length;
+        out.push(...rs); offset += rs.length;
+        status.phase = 'Looking at your RecipeSage recipes…'; status.done = out.length; status.total = total;
+        if (!rs.length) break;
+      }
+      return { list: out, complete: out.length >= total };
+    },
+    async get(ids) {
+      const got = [];
+      for (let i = 0; i < ids.length; i += 50) got.push(...((await c.tool('get_recipes', { ids: ids.slice(i, i + 50) })).recipes || []));
+      return got;
+    }
+  };
+}
+
 // ---------------------------------------------------------------- mapping
 const lines = s => String(s || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 // RecipeSage section headers are "[Sauce]"; Prisma Sky's are "## Sauce".
@@ -142,25 +266,12 @@ function toRecipe(x) {
 let running = null, lastAuto = 0, timer = null;
 const status = { state: 'idle', phase: '', done: 0, total: 0 };
 
-async function listAll(c) {
-  const out = []; let offset = 0, total = Infinity;
-  while (offset < total && offset < 20000) {
-    const page = await c.tool('list_recipes', { folder: 'main', orderBy: 'updatedAt', orderDirection: 'desc', offset, limit: 100 });
-    const rs = page.recipes || [];
-    total = typeof page.totalCount === 'number' ? page.totalCount : offset + rs.length;
-    out.push(...rs); offset += rs.length;
-    status.phase = 'Looking at your RecipeSage recipes…'; status.done = out.length; status.total = total;
-    if (!rs.length) break;
-  }
-  return { list: out, complete: out.length >= total };
-}
-
 async function doSync(why) {
   const conf = cfg();
-  if (!conf.token) throw new RsError('Add a RecipeSage access token first.', 'notoken');
-  const c = client(conf.token, endpoint(conf));
+  if (!conf.token) throw new RsError('Sign in to RecipeSage first.', 'notoken');
+  const src = conf.mode === 'token' ? mcpSource(conf) : restSource(conf);
   Object.assign(status, { state: 'running', phase: 'Connecting to RecipeSage…', done: 0, total: 0, why });
-  const { list, complete } = await listAll(c);
+  const { list, complete } = await src.list();
   const skipped = new Set(conf.skipped);
   const mine = list.filter(s => s.isOwnRecipe !== false);
   const wanted = mine.filter(s => !skipped.has(s.id));
@@ -183,8 +294,8 @@ async function doSync(why) {
   status.phase = need.length ? 'Downloading recipes…' : 'Everything is up to date'; status.done = 0; status.total = need.length;
   const photos = [];
   for (let i = 0; i < need.length; i += 50) {
-    const got = await c.tool('get_recipes', { ids: need.slice(i, i + 50).map(s => s.id) });
-    for (const x of got.recipes || []) {
+    const got = await src.get(need.slice(i, i + 50).map(s => s.id));
+    for (const x of got) {
       const data = toRecipe(x);
       let r = byRs.get(x.id);
       const all = db().recipes;
@@ -286,7 +397,7 @@ function restoreSkipped() { cfg().skipped = []; store.touch(); }
 function adminConfig() {
   const c = cfg();
   return {
-    tokenSet: !!c.token, tokenHint: c.token ? '…' + c.token.slice(-4) : '',
+    tokenSet: !!c.token, tokenHint: c.token ? '…' + c.token.slice(-4) : '', mode: c.mode, email: c.mode === 'login' ? (c.email || '') : '',
     api: c.api || '', defaultApi: DEFAULT_API, auto: !!c.auto, removeDeleted: !!c.removeDeleted, skipped: c.skipped.length,
     last: c.last || null, linked: db().recipes.filter(r => r.recipeSage && r.recipeSage.id).length,
     running: !!running, status: Object.assign({}, status)
@@ -295,14 +406,31 @@ function adminConfig() {
 function saveConfig(b) {
   const c = cfg();
   const before = c.token + '|' + c.api;
-  if (typeof b.token === 'string' && b.token.trim()) c.token = b.token.trim().replace(/^Bearer\s+/i, '');
-  if (b.clearToken) { c.token = ''; c.last = null; c.skipped = []; }
+  if (typeof b.token === 'string' && b.token.trim()) { c.token = b.token.trim().replace(/^Bearer\s+/i, ''); c.mode = 'token'; c.email = ''; c.userId = ''; }
+  if (b.clearToken) { c.token = ''; c.email = ''; c.userId = ''; c.last = null; c.skipped = []; }
   if (typeof b.api === 'string') c.api = b.api.trim().slice(0, 300);
   if (b.auto !== undefined) c.auto = !!b.auto;
   if (b.removeDeleted !== undefined) c.removeDeleted = !!b.removeDeleted;
   if (before !== c.token + '|' + c.api) c.last = null;
   store.touch();
 }
+async function login(b) {
+  const c = cfg();
+  if (!b.email || !b.password) throw new RsError('Enter your RecipeSage email and password.', 'login');
+  const probe = Object.assign({}, c, { api: typeof b.api === 'string' ? b.api.trim() : c.api });
+  const s = await signIn(b.email, b.password, probe);
+  const old = c.token, oldMode = c.mode, oldBase = apiBase(c);
+  Object.assign(c, { api: probe.api, mode: 'login', token: s.token, userId: s.userId, email: s.email, last: null });
+  store.touch();
+  // Sign the previous Prisma Sky session out on RecipeSage's side; it isn't needed any more.
+  if (old && oldMode === 'login' && old !== s.token) rest(oldBase, 'POST', '/users/logout', {}, old).catch(() => {});
+}
+async function disconnect() {
+  const c = cfg();
+  if (c.token && c.mode === 'login') await rest(apiBase(c), 'POST', '/users/logout', {}, c.token).catch(() => {});
+  saveConfig({ clearToken: true });
+}
+
 // Forget which recipes came from RecipeSage (they stay as ordinary recipes).
 function unlink() {
   let n = 0;
@@ -325,4 +453,4 @@ function start() {
   timer = setInterval(tick, 10 * 60 * 1000); timer.unref();
 }
 
-module.exports = { forget, restoreSkipped, sync, adminConfig, saveConfig, unlink, start, toRecipe, endpoint, client, _status: status };
+module.exports = { login, disconnect, apiBase, forget, restoreSkipped, sync, adminConfig, saveConfig, unlink, start, toRecipe, endpoint, client, _status: status };

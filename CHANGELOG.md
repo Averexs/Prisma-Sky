@@ -4,11 +4,20 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.23.1 — 2026-12-18
+
+### Fixed
+- **RecipeSage sync now works with recipesage.com.** 1.23.0 asked for an access token from **Settings → Connected Apps**, a page that is in RecipeSage's code but not released on recipesage.com yet. You now sign in with your RecipeSage **email and password** instead.
+  - Prisma Sky keeps only the sign-in RecipeSage gives back, never the password, and the sign-in never goes to the tablets.
+  - If RecipeSage ends the sign-in, the panel says so and asks you to sign in again.
+  - **Disconnect** also signs Prisma Sky out on RecipeSage's side.
+  - Access tokens still work, under **Use an access token instead**, for RecipeSage servers that have them.
+- Email boxes in the admin page now look like the other boxes.
+
 ## 1.23.0 — 2026-12-18
 
 ### Added
 - **Sync with RecipeSage.** Admin → Recipes → **Sync with RecipeSage** copies your RecipeSage recipes into Prisma Sky and keeps them up to date. No export files needed.
-  - Paste an access token from RecipeSage (**Settings → Connected Apps → Create an Access Token**, with only **See your recipes and labels** ticked).
   - Photos, sections, notes, times, servings and labels (as tags) come across.
   - Syncs every 6 hours (can be turned off), or right away with **🔄 Sync now**. Only new or changed recipes are downloaded.
   - Changes go one way, RecipeSage → Prisma Sky. Recipes you already imported from a RecipeSage export are linked by name instead of being added twice.
