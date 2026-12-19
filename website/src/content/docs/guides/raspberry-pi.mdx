@@ -70,7 +70,7 @@ When SSH over Wi-Fi drops, you can open a terminal on the Pi right on its own sc
 - **A−** and **A+** change the text size. **New session** starts a fresh shell, and `exit` ends one.
 - Commands run as the Pi's desktop user (usually `pi`). Use `sudo` for system tasks.
 
-The kiosk installer sets it up. It's a small helper (`prisma-sky-terminal`, plain Python, nothing to install) that listens only on the Pi itself, so nothing else on your network can reach it. It answers only the Prisma Sky address the Pi opens, so other web pages can't use it, and the admin page needs your admin password.
+The kiosk installer sets it up; restart the Pi afterwards (`sudo reboot`). It's a small helper (`prisma-sky-terminal`, plain Python, nothing to install) that listens only on the Pi itself, so nothing else on your network can reach it. It answers only the Prisma Sky address the Pi opens, so other web pages can't use it, and the admin page needs your admin password.
 
 - If you open the admin page on the Pi using a different address, allow it too: `sudo ./install.sh --terminal-origin http://prisma.lan:8080`.
 - To remove the terminal, run the installer with `--no-terminal`.

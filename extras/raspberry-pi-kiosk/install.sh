@@ -33,6 +33,7 @@ UNIT=/etc/systemd/system/prisma-sky-display.service
 TBIN=/usr/local/bin/prisma-sky-terminal
 TCONF=/etc/default/prisma-sky-terminal
 TUNIT=/etc/systemd/system/prisma-sky-terminal.service
+POLICY_DIRS="/etc/chromium/policies/managed /etc/opt/chrome/policies/managed"
 
 say() { printf '\033[1;35m▸\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
@@ -58,6 +59,7 @@ done
 if [ "$UNINSTALL" = 1 ]; then
   systemctl disable --now prisma-sky-display.service prisma-sky-nocursor.service prisma-sky-terminal.service 2>/dev/null || true
   rm -f "$UNIT" "$BIN" "$CONF" "$CUNIT" "$TUNIT" "$TBIN" "$TCONF"; systemctl daemon-reload
+  for d in $POLICY_DIRS; do rm -f "$d/prisma-sky-terminal.json"; done
   say "Display helper removed."
   exit 0
 fi
@@ -169,6 +171,7 @@ if [ "$TERMINAL" = 0 ]; then
     systemctl disable --now prisma-sky-terminal.service 2>/dev/null || true
     rm -f "$TUNIT" "$TBIN" "$TCONF"; systemctl daemon-reload
   fi
+  for d in $POLICY_DIRS; do rm -f "$d/prisma-sky-terminal.json"; done
   say "No Pi terminal (--no-terminal)."
 elif ! command -v python3 >/dev/null 2>&1; then
   say "Skipping the Pi terminal: python3 isn't installed (sudo apt install python3, then run this again)."
@@ -202,6 +205,15 @@ TUNITEOF
   systemctl daemon-reload
   systemctl enable prisma-sky-terminal.service >/dev/null 2>&1
   systemctl restart prisma-sky-terminal.service
+  # Newer Chromium asks before a page may reach services on the Pi itself, and a
+  # kiosk screen may never show that question. Allow it for the Prisma Sky
+  # address only (other sites still can't).
+  LIST=$(for o in $ORIGINS; do printf '"%s",' "$o"; done | sed 's/,$//')
+  for d in $POLICY_DIRS; do
+    case "$d" in /etc/opt/chrome/*) [ -d /etc/opt/chrome ] || command -v google-chrome >/dev/null 2>&1 || continue ;; esac
+    mkdir -p "$d"
+    printf '{\n  "LocalNetworkAccessAllowedForUrls": [%s],\n  "LoopbackNetworkAccessAllowedForUrls": [%s],\n  "LocalNetworkAllowedForUrls": [%s]\n}\n' "$LIST" "$LIST" "$LIST" > "$d/prisma-sky-terminal.json"
+  done
   say "Pi terminal ready: Admin → 🖥️ Pi terminal, on this Pi's screen (run with --no-terminal to remove it)."
 fi
 
@@ -218,5 +230,6 @@ else
   say "Couldn't reach $SERVER/api/display yet — check the address, and that Prisma Sky is version 1.12 or newer."
 fi
 say "Done. In Prisma Sky, open Admin → Sleep & screensaver and set “While asleep show” to “Turn the screen off”."
-[ -f "$FPOS_TXT" ] && [ -n "$URL" ] && say "Restart the Pi to load the dashboard:  sudo reboot"
+if [ -f "$FPOS_TXT" ] && [ -n "$URL" ]; then say "Restart the Pi to load the dashboard:  sudo reboot"
+elif [ "$TERMINAL" = 1 ]; then say "Restart the Pi (sudo reboot) so the browser picks up the Pi terminal settings."; fi
 exit 0

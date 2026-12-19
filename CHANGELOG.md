@@ -4,6 +4,12 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.24.1 — 2026-12-18
+
+### Fixed
+- **Pi terminal didn't show up in the menu.** Chromium on a Raspberry Pi reports itself as an ordinary x86_64 PC, so the admin page never looked for the terminal. It now looks on any Linux browser (the entry still appears only where the Pi's terminal helper answers). It also tries again if the helper is still starting.
+- The kiosk installer now allows your Prisma Sky address, and only that address, to reach the Pi's own terminal helper in Chromium's settings. Newer Chromium versions otherwise ask first, and a kiosk screen may never show the question. Restart the Pi after running the installer.
+
 ## 1.24.0 — 2026-12-18
 
 ### Added

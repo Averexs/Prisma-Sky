@@ -448,18 +448,20 @@ const SECTIONS_LATE = {};
 // page. When it answers, "🖥️ Pi terminal" appears in the menu.
 const PI_TERM = 'http://127.0.0.1:7682';
 let piTerm = null;
-(function findPiTerminal() {
-  const ua = navigator.userAgent || '', plat = navigator.platform || '';
-  if (!/Linux/.test(ua) || /Android/.test(ua) || !/aarch64|arm/i.test(plat + ' ' + ua)) return;
+// Chromium on a Pi calls itself "Linux x86_64", so look on every Linux browser
+// (not Android, iPads, Windows or Macs). Only a Pi with the helper answers.
+(function findPiTerminal(tries) {
+  const ua = navigator.userAgent || '';
+  if (!/Linux|CrOS/.test(ua) || /Android/.test(ua)) return;
   const ctl = new AbortController(); setTimeout(() => ctl.abort(), 2500);
   fetch(PI_TERM + '/ping', { signal: ctl.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(info => {
-    if (!info || !info.ok) return;
+    if (!info || !info.ok || piTerm) return;
     piTerm = info;
     MENU.push(['terminal', '🖥️', 'Pi terminal']);
     renderMenu();
     if (section === 'terminal') render();
-  }).catch(() => {});
-})();
+  }).catch(() => { if (tries < 2) setTimeout(() => findPiTerminal(tries + 1), 5000); });
+})(0);
 let term = null;
 function loadXterm() {
   if (window.Terminal && window.FitAddon) return Promise.resolve();
