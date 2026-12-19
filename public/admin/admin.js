@@ -441,6 +441,99 @@ function renderMenu() {
     return `<a href="#${id}" class="${section === id ? 'on' : ''}"><span class="ic">${ic}</span>${esc(lab)}</a>`;
   }).join('');
 }
+const SECTIONS_LATE = {};
+// ---------------------------------------------------------------- Pi terminal
+// Only on the Raspberry Pi: the kiosk installer adds a small terminal helper
+// that listens on the Pi itself (127.0.0.1:7682) and only answers this admin
+// page. When it answers, "🖥️ Pi terminal" appears in the menu.
+const PI_TERM = 'http://127.0.0.1:7682';
+let piTerm = null;
+(function findPiTerminal() {
+  const ua = navigator.userAgent || '', plat = navigator.platform || '';
+  if (!/Linux/.test(ua) || /Android/.test(ua) || !/aarch64|arm/i.test(plat + ' ' + ua)) return;
+  const ctl = new AbortController(); setTimeout(() => ctl.abort(), 2500);
+  fetch(PI_TERM + '/ping', { signal: ctl.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(info => {
+    if (!info || !info.ok) return;
+    piTerm = info;
+    MENU.push(['terminal', '🖥️', 'Pi terminal']);
+    renderMenu();
+    if (section === 'terminal') render();
+  }).catch(() => {});
+})();
+let term = null;
+function loadXterm() {
+  if (window.Terminal && window.FitAddon) return Promise.resolve();
+  const add = (tag, attrs) => new Promise((ok, fail) => { const el = document.createElement(tag); Object.assign(el, attrs); el.onload = ok; el.onerror = () => fail(new Error('Couldn’t load the terminal')); document.head.appendChild(el); });
+  return Promise.all([
+    add('link', { rel: 'stylesheet', href: '/shared/vendor/xterm/xterm.css?v=6.0.0' }),
+    add('script', { src: '/shared/vendor/xterm/xterm.js?v=6.0.0' }).then(() => add('script', { src: '/shared/vendor/xterm/addon-fit.js?v=0.11.0' }))
+  ]);
+}
+function closeTerminal() {
+  if (!term) return;
+  try { term.ws && term.ws.close(); } catch (e) {}
+  try { term.ro && term.ro.disconnect(); } catch (e) {}
+  try { term.x.dispose(); } catch (e) {}
+  term = null;
+}
+window.addEventListener('hashchange', () => { if (location.hash !== '#terminal') closeTerminal(); });
+SECTIONS_LATE.terminal = c => {
+  closeTerminal();
+  if (!piTerm) {
+    c.innerHTML = `<div class="panel"><h2>Pi terminal</h2><p class="hint">The Pi terminal shows up only on the Raspberry Pi's own screen, after running the kiosk installer (version 1.24 or newer) on the Pi.</p></div>`;
+    return;
+  }
+  const KEYS = [['Esc', '\x1b'], ['Tab', '\t'], ['Ctrl', 'ctrl'], ['↑', '\x1b[A'], ['↓', '\x1b[B'], ['←', '\x1b[D'], ['→', '\x1b[C'], ['Home', '\x1b[H'], ['End', '\x1b[F'], ['PgUp', '\x1b[5~'], ['PgDn', '\x1b[6~'], ['Ctrl-C', '\x03'], ['Ctrl-D', '\x04'], ['|', '|'], ['~', '~'], ['/', '/'], ['-', '-']];
+  c.innerHTML = `<div class="pt-wrap">
+    <div class="pt-top"><span class="hint" style="margin:0">Shell on <b>${esc(piTerm.host)}</b> as <b>${esc(piTerm.user)}</b> <span id="pt-state"></span></span>
+      <span class="pt-btns"><button class="btn small" id="pt-smaller" title="Smaller text">A−</button><button class="btn small" id="pt-bigger" title="Bigger text">A+</button><button class="btn small" id="pt-new">New session</button></span></div>
+    <div class="pt-keys">${KEYS.map(k => `<button class="btn small pt-key" data-k="${esc(k[1])}">${esc(k[0])}</button>`).join('')}</div>
+    <div id="pt-term" class="pt-term"></div>
+    <p class="hint" style="margin:6px 0 0">Tap the terminal to bring up the keyboard. Type <code>exit</code> to end the session. Commands run as ${esc(piTerm.user)} on the Pi; use <code>sudo</code> for admin tasks.</p></div>`;
+  const box = $('#pt-term', c), stateEl = $('#pt-state', c);
+  const setState = (t, bad) => { stateEl.textContent = t ? '· ' + t : ''; stateEl.style.color = bad ? 'var(--danger,#d33)' : 'var(--muted)'; };
+  let size = +(localStorage.getItem('ps_term_size') || 15), ctrl = false;
+  loadXterm().then(() => {
+    const x = new window.Terminal({ fontSize: size, cursorBlink: true, scrollback: 5000, convertEol: false, fontFamily: 'ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace', theme: { background: '#111318' } });
+    const fit = new window.FitAddon.FitAddon();
+    x.loadAddon(fit); x.open(box);
+    term = { x, fit, ws: null, ro: null };
+    const ta = box.querySelector('textarea');
+    const sendKeys = d => {
+      if (ctrl && d.length === 1 && /[a-z@\[\\\]^_ ]/i.test(d)) { d = String.fromCharCode(d.toUpperCase().charCodeAt(0) & 31); setCtrl(false); }
+      if (term && term.ws && term.ws.readyState === 1) term.ws.send(JSON.stringify({ i: d }));
+    };
+    if (ta) { ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocorrect', 'off'); ta.__oskSink = sendKeys; }
+    const setCtrl = on => { ctrl = on; const b = c.querySelector('.pt-key[data-k="ctrl"]'); if (b) b.classList.toggle('primary', on); };
+    x.onData(sendKeys);
+    const resize = () => { try { fit.fit(); } catch (e) {} if (term && term.ws && term.ws.readyState === 1) term.ws.send(JSON.stringify({ r: [x.cols, x.rows] })); };
+    term.ro = new ResizeObserver(() => resize()); term.ro.observe(box);
+    const connect = () => {
+      if (term.ws) { try { term.ws.close(); } catch (e) {} }
+      setState('connecting…');
+      const ws = new WebSocket(PI_TERM.replace(/^http/, 'ws') + '/ws');
+      ws.binaryType = 'arraybuffer'; term.ws = ws;
+      ws.onopen = () => { setState('connected'); resize(); x.focus(); };
+      ws.onmessage = e => x.write(typeof e.data === 'string' ? e.data : new Uint8Array(e.data));
+      ws.onclose = () => { if (term && term.ws === ws) { setState('session ended — tap “New session” to start another', true); x.write('\r\n\x1b[2m[session ended]\x1b[0m\r\n'); } };
+      ws.onerror = () => setState('couldn’t connect to the terminal helper on this Pi', true);
+    };
+    connect();
+    $('#pt-new', c).onclick = () => { x.reset(); connect(); };
+    const zoom = d => { size = Math.max(9, Math.min(28, size + d)); localStorage.setItem('ps_term_size', size); x.options.fontSize = size; resize(); };
+    $('#pt-smaller', c).onclick = () => zoom(-1);
+    $('#pt-bigger', c).onclick = () => zoom(1);
+    c.querySelectorAll('.pt-key').forEach(b => {
+      // Keep the keyboard and the terminal's focus when a key-bar button is tapped.
+      b.addEventListener('mousedown', e => e.preventDefault());
+      b.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+      const go = () => { const k = b.dataset.k; if (k === 'ctrl') setCtrl(!ctrl); else { const was = ctrl; ctrl = false; setCtrl(false); if (was && k.length === 1) { ctrl = true; sendKeys(k); } else sendKeys(k); } x.focus(); };
+      b.addEventListener('touchend', e => { e.preventDefault(); go(); });
+      b.addEventListener('click', go);
+    });
+  }, e => { box.innerHTML = `<p class="hint">${esc(e.message)}</p>`; });
+};
+
 window.addEventListener('hashchange', () => { section = location.hash.slice(1) || 'layout'; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; });
 $('#menu-btn').addEventListener('click', () => document.body.classList.toggle('drawer-open'));
 $('#scrim').addEventListener('click', closeDrawer);
@@ -598,7 +691,7 @@ const WIDGETS = {
 };
 
 // ---------------------------------------------------------------- sections
-const SECTIONS = {};
+const SECTIONS = Object.assign({}, SECTIONS_LATE);
 
 SECTIONS.layout = c => {
   const L = JSON.parse(JSON.stringify(DB.settings.layout));

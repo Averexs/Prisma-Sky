@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Prisma Sky terminal helper for a Raspberry Pi kiosk.
+
+Gives the Prisma Sky admin page, open on this Pi's own screen, a shell on this
+Pi - handy when SSH over Wi-Fi drops. Admin → 🖥️ Pi terminal.
+
+Safety:
+  * listens on 127.0.0.1 only, so nothing else on the network can reach it;
+  * accepts connections only from the Prisma Sky address(es) in
+    /etc/default/prisma-sky-terminal (PRISMA_TERMINAL_ORIGINS), so other web
+    pages open in the kiosk browser can't use it;
+  * the admin page that opens it needs the Prisma Sky admin password.
+
+Plain Python 3 standard library: no packages to install.
+"""
+import base64, fcntl, hashlib, json, os, pty, select, signal, socket, socketserver
+import struct, sys, termios, threading, time, pwd
+
+PORT = int(os.environ.get('PRISMA_TERMINAL_PORT', '7682'))
+ORIGINS = {o.strip().rstrip('/').lower() for o in os.environ.get('PRISMA_TERMINAL_ORIGINS', os.environ.get('PRISMA_SKY_URL', '')).replace(',', ' ').split() if o.strip()}
+MAX_SESSIONS = 3
+GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
+sessions = 0
+lock = threading.Lock()
+
+
+def log(*a):
+    print('prisma-sky-terminal:', *a, flush=True)
+
+
+def allowed(origin):
+    return bool(origin) and origin.rstrip('/').lower() in ORIGINS
+
+
+class Handler(socketserver.BaseRequestHandler):
+    def setup(self):
+        self.request.settimeout(30)
+
+    # ---------------------------------------------------------------- HTTP
+    def read_head(self):
+        data = b''
+        while b'\r\n\r\n' not in data:
+            chunk = self.request.recv(4096)
+            if not chunk:
+                return None
+            data += chunk
+            if len(data) > 16384:
+                return None
+        head, _, self.extra = data.partition(b'\r\n\r\n')
+        lines = head.decode('latin-1').split('\r\n')
+        parts = lines[0].split(' ')
+        if len(parts) < 2:
+            return None
+        headers = {}
+        for l in lines[1:]:
+            k, _, v = l.partition(':')
+            headers[k.strip().lower()] = v.strip()
+        return parts[0], parts[1].split('?')[0], headers
+
+    def reply(self, code, text, headers=None, body=b''):
+        h = ['HTTP/1.1 %d %s' % (code, text), 'Content-Length: %d' % len(body), 'Connection: close', 'Cache-Control: no-store']
+        h += ['%s: %s' % kv for kv in (headers or {}).items()]
+        self.request.sendall(('\r\n'.join(h) + '\r\n\r\n').encode('latin-1') + body)
+
+    def handle(self):
+        req = self.read_head()
+        if not req:
+            return
+        method, path, headers = req
+        origin = headers.get('origin', '')
+        cors = {}
+        if allowed(origin):
+            cors = {'Access-Control-Allow-Origin': origin, 'Vary': 'Origin',
+                    'Access-Control-Allow-Private-Network': 'true',
+                    'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': '*'}
+        if method == 'OPTIONS':
+            return self.reply(204 if cors else 403, 'No Content' if cors else 'Forbidden', cors)
+        if path == '/ping' and method == 'GET':
+            if not cors:
+                return self.reply(403, 'Forbidden')
+            info = {'ok': True, 'host': socket.gethostname(), 'user': pwd.getpwuid(os.getuid()).pw_name, 'version': 1}
+            return self.reply(200, 'OK', dict(cors, **{'Content-Type': 'application/json'}), json.dumps(info).encode())
+        if path == '/ws' and headers.get('upgrade', '').lower() == 'websocket':
+            if not allowed(origin):
+                log('refused a connection from', origin or 'a page with no origin')
+                return self.reply(403, 'Forbidden')
+            return self.websocket(headers)
+        self.reply(404, 'Not Found')
+
+    # ---------------------------------------------------------------- WebSocket
+    def websocket(self, headers):
+        global sessions
+        key = headers.get('sec-websocket-key', '')
+        if not key:
+            return self.reply(400, 'Bad Request')
+        with lock:
+            if sessions >= MAX_SESSIONS:
+                return self.reply(503, 'Busy')
+            sessions += 1
+        try:
+            accept = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
+            self.request.sendall(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                                  'Sec-WebSocket-Accept: %s\r\n\r\n' % accept).encode())
+            self.request.settimeout(None)
+            self.buf = self.extra
+            self.send_lock = threading.Lock()
+            self.shell()
+        finally:
+            with lock:
+                sessions -= 1
+
+    def send(self, opcode, payload):
+        n = len(payload)
+        if n < 126:
+            head = struct.pack('!BB', 0x80 | opcode, n)
+        elif n < 65536:
+            head = struct.pack('!BBH', 0x80 | opcode, 126, n)
+        else:
+            head = struct.pack('!BBQ', 0x80 | opcode, 127, n)
+        with self.send_lock:
+            self.request.sendall(head + payload)
+
+    def recv_exact(self, n):
+        while len(self.buf) < n:
+            chunk = self.request.recv(65536)
+            if not chunk:
+                raise EOFError
+            self.buf += chunk
+        out, self.buf = self.buf[:n], self.buf[n:]
+        return out
+
+    def frames(self):
+        """Yields (opcode, payload) for each complete message from the browser."""
+        parts, first_op = [], 0
+        while True:
+            b1, b2 = self.recv_exact(2)
+            fin, op, masked, n = b1 & 0x80, b1 & 0x0f, b2 & 0x80, b2 & 0x7f
+            if n == 126:
+                n = struct.unpack('!H', self.recv_exact(2))[0]
+            elif n == 127:
+                n = struct.unpack('!Q', self.recv_exact(8))[0]
+            if n > 1 << 20 or not masked:
+                raise EOFError
+            mask = self.recv_exact(4)
+            data = bytearray(self.recv_exact(n))
+            for i in range(n):
+                data[i] ^= mask[i & 3]
+            if op >= 8:                      # control frames
+                if op == 8:
+                    raise EOFError
+                if op == 9:
+                    self.send(10, bytes(data))
+                continue
+            if op:
+                first_op, parts = op, []
+            parts.append(bytes(data))
+            if fin:
+                yield first_op, b''.join(parts)
+
+    def shell(self):
+        user = pwd.getpwuid(os.getuid())
+        sh = user.pw_shell if user.pw_shell and os.path.exists(user.pw_shell) and not user.pw_shell.endswith('nologin') else '/bin/bash'
+        pid, fd = pty.fork()
+        if pid == 0:
+            env = {'TERM': 'xterm-256color', 'COLORTERM': 'truecolor', 'HOME': user.pw_dir, 'USER': user.pw_name,
+                   'LOGNAME': user.pw_name, 'SHELL': sh, 'LANG': os.environ.get('LANG', 'C.UTF-8'),
+                   'PATH': '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+                   'DISPLAY': os.environ.get('DISPLAY', ':0')}
+            try:
+                os.chdir(user.pw_dir)
+            except OSError:
+                pass
+            os.execve(sh, [os.path.basename(sh), '-l'], env)
+        log('terminal opened (pid %d)' % pid)
+        done = threading.Event()
+
+        def pump():
+            try:
+                while not done.is_set():
+                    r, _, _ = select.select([fd], [], [], 0.5)
+                    if r:
+                        data = os.read(fd, 65536)
+                        if not data:
+                            break
+                        self.send(2, data)
+            except OSError:
+                pass
+            finally:
+                done.set()
+                try:
+                    self.send(8, struct.pack('!H', 1000))
+                except OSError:
+                    pass
+                try:
+                    self.request.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+        threading.Thread(target=pump, daemon=True).start()
+        try:
+            for op, data in self.frames():
+                if done.is_set():
+                    break
+                if op == 2:
+                    os.write(fd, data)
+                    continue
+                try:
+                    msg = json.loads(data.decode('utf-8'))
+                except ValueError:
+                    continue
+                if 'i' in msg:
+                    os.write(fd, str(msg['i']).encode('utf-8'))
+                if 'r' in msg:
+                    cols, rows = [max(2, min(1000, int(x))) for x in msg['r'][:2]]
+                    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+        except (EOFError, OSError, ValueError):
+            pass
+        finally:
+            done.set()
+            for sig in (signal.SIGHUP, signal.SIGKILL):
+                try:
+                    os.kill(pid, sig)
+                except OSError:
+                    break
+                time.sleep(0.2)
+                try:
+                    if os.waitpid(pid, os.WNOHANG)[0]:
+                        break
+                except ChildProcessError:
+                    break
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            log('terminal closed')
+
+
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def main():
+    if not ORIGINS:
+        log('PRISMA_TERMINAL_ORIGINS is not set (see /etc/default/prisma-sky-terminal)')
+        sys.exit(1)
+    signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+    with Server(('127.0.0.1', PORT), Handler) as srv:
+        log('listening on 127.0.0.1:%d for %s' % (PORT, ', '.join(sorted(ORIGINS))))
+        srv.serve_forever()
+
+
+if __name__ == '__main__':
+    main()

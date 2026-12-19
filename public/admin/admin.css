@@ -313,3 +313,12 @@ input.bad { border-color: var(--danger, #d33) !important; box-shadow: 0 0 0 3px 
 .nb-btn:first-child { border-radius: 10px 0 0 10px; border-right: 0; }
 .nb-btn:last-child { border-radius: 0 10px 10px 0; border-left: 0; }
 .nb-btn:active { background: var(--accent, #5b7cfa); color: #fff; }
+
+/* Pi terminal */
+.pt-wrap { display: flex; flex-direction: column; gap: 8px; }
+.pt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pt-btns { display: flex; gap: 6px; }
+.pt-keys { display: flex; gap: 6px; flex-wrap: wrap; }
+.pt-keys .btn { min-width: 48px; min-height: 40px; font-family: ui-monospace, Menlo, monospace; }
+.pt-term { height: calc(100vh - 250px - var(--osk-h, 0px)); min-height: 220px; background: #111318; border-radius: 10px; padding: 6px; overflow: hidden; }
+.pt-term .xterm { height: 100%; }

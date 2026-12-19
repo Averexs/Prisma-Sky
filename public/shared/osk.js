@@ -149,8 +149,10 @@
     if (canSelect(el)) return;
     typedFor = el; typed = v; typedShows = el.value;
   }
+  // A field can take keys itself (the Pi terminal): el.__oskSink(text).
   function insert(text) {
     var el = field; if (!el) return;
+    if (el.__oskSink) { el.__oskSink(text); return; }
     var v = current(el), max = el.maxLength > 0 ? el.maxLength : Infinity;
     if (canSelect(el)) {
       var s = el.selectionStart, e = el.selectionEnd;
@@ -166,6 +168,7 @@
   }
   function backspace() {
     var el = field; if (!el) return;
+    if (el.__oskSink) { el.__oskSink('\x7f'); return; }
     var v = current(el);
     if (canSelect(el)) {
       var s = el.selectionStart, e = el.selectionEnd;
@@ -178,6 +181,7 @@
   }
   function enter() {
     var el = field; if (!el) return;
+    if (el.__oskSink) { el.__oskSink('\r'); return; }
     if (el.tagName === 'TEXTAREA') { insert('\n'); return; }
     // let the page's own Enter handling run first (e.g. the list "Add" box)
     var ev;

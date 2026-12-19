@@ -4,6 +4,15 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.24.0 — 2026-12-18
+
+### Added
+- **Pi terminal.** On the Raspberry Pi's own screen, **Admin → 🖥️ Pi terminal** opens a shell on the Pi, for when SSH over Wi-Fi drops. The menu entry appears only on the Pi.
+  - Works with the on-screen keyboard. A key bar adds Esc, Tab, Ctrl, the arrows and Ctrl-C. A plugged-in keyboard works too.
+  - Text size buttons, and **New session** to start over.
+  - Set up by the kiosk installer: run it again on the Pi to get the terminal. It listens only on the Pi itself, answers only the Prisma Sky admin page, and needs no extra packages. `--no-terminal` leaves it out.
+  - Uses xterm.js (MIT), bundled with Prisma Sky.
+
 ## 1.23.1 — 2026-12-18
 
 ### Fixed

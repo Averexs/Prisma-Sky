@@ -62,6 +62,20 @@ An iPad can only show a black screen at night, but a Pi can power the monitor of
 
 The helper checks in with Prisma Sky every 20 seconds, so schedule changes take effect right away. To see what it's doing, run `journalctl -u prisma-sky-display -f` on the Pi.
 
+## Pi terminal
+
+When SSH over Wi-Fi drops, you can open a terminal on the Pi right on its own screen. Open the admin page on the Pi and choose **🖥️ Pi terminal** in the menu. The entry appears only on the Pi itself, never on an iPad, phone or computer.
+
+- Tap the terminal to bring up the on-screen keyboard. The key bar above it adds **Esc**, **Tab**, **Ctrl**, the arrows, **Ctrl-C** and a few symbols. Tap **Ctrl**, then a letter, for any Ctrl combination. A plugged-in keyboard works too.
+- **A−** and **A+** change the text size. **New session** starts a fresh shell, and `exit` ends one.
+- Commands run as the Pi's desktop user (usually `pi`). Use `sudo` for system tasks.
+
+The kiosk installer sets it up. It's a small helper (`prisma-sky-terminal`, plain Python, nothing to install) that listens only on the Pi itself, so nothing else on your network can reach it. It answers only the Prisma Sky address the Pi opens, so other web pages can't use it, and the admin page needs your admin password.
+
+- If you open the admin page on the Pi using a different address, allow it too: `sudo ./install.sh --terminal-origin http://prisma.lan:8080`.
+- To remove the terminal, run the installer with `--no-terminal`.
+- To see what it's doing: `journalctl -u prisma-sky-terminal -f`.
+
 ## Run the server on the Pi
 
 The Docker image includes builds for `arm64` and `armv7`, so the [normal install](/start/install/) also works on a Pi. A Pi 4 or 5 can run the server and the display together; then use `--url http://localhost:8080/`. On a Pi 3, run the server on another machine if you can. If you do run it on a small Pi, set `BROWSER_IMPORT=0` to save memory. Recipe import then falls back to pasting the text for the few sites that need a real browser.

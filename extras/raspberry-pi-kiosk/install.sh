@@ -8,10 +8,18 @@
 #   sudo ./install.sh --uninstall                       remove the display helper
 #   sudo ./install.sh --show-cursor                     keep the mouse pointer visible
 #                                                       (it's hidden by default)
+#   sudo ./install.sh --no-terminal                     don't add the Pi terminal
+#   sudo ./install.sh --terminal-origin http://prisma.lan:8080
+#                                                       also allow the Pi terminal from the
+#                                                       admin page at another address
 #
 # The display helper turns the monitor off at night when Prisma Sky's sleep mode is set to
 # "Turn the screen off" (Admin → Sleep & screensaver), wakes it with a touch, and stops the
 # screen from blanking during the day.
+#
+# The Pi terminal (Admin → 🖥️ Pi terminal, shown only on this Pi) opens a shell on
+# the Pi right on its screen, for when SSH over Wi-Fi drops. It listens on this Pi
+# only (127.0.0.1) and answers only the Prisma Sky admin page.
 #
 # Or straight from GitHub:
 #   curl -fsSL https://raw.githubusercontent.com/Averexs/prisma-sky/main/extras/raspberry-pi-kiosk/install.sh | sudo bash -s -- --url http://192.168.1.20:8080/
@@ -22,12 +30,15 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || echo .)"
 BIN=/usr/local/bin/prisma-sky-display
 CONF=/etc/default/prisma-sky-display
 UNIT=/etc/systemd/system/prisma-sky-display.service
+TBIN=/usr/local/bin/prisma-sky-terminal
+TCONF=/etc/default/prisma-sky-terminal
+TUNIT=/etc/systemd/system/prisma-sky-terminal.service
 
 say() { printf '\033[1;35m▸\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die "Run this with sudo."
 
-URL=""; UNINSTALL=0; SHOWCURSOR=0
+URL=""; UNINSTALL=0; SHOWCURSOR=0; TERMINAL=1; TORIGINS=
 CUNIT=/etc/systemd/system/prisma-sky-nocursor.service
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -35,6 +46,9 @@ while [ $# -gt 0 ]; do
     --url=*) URL="${1#*=}" ;;
     --uninstall) UNINSTALL=1 ;;
     --show-cursor) SHOWCURSOR=1 ;;
+    --no-terminal) TERMINAL=0 ;;
+    --terminal-origin) TORIGINS="$TORIGINS $2"; shift ;;
+    --terminal-origin=*) TORIGINS="$TORIGINS ${1#*=}" ;;
     -h|--help) sed -n '2,18p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "Unknown option: $1" ;;
   esac
@@ -42,8 +56,8 @@ while [ $# -gt 0 ]; do
 done
 
 if [ "$UNINSTALL" = 1 ]; then
-  systemctl disable --now prisma-sky-display.service prisma-sky-nocursor.service 2>/dev/null || true
-  rm -f "$UNIT" "$BIN" "$CONF" "$CUNIT"; systemctl daemon-reload
+  systemctl disable --now prisma-sky-display.service prisma-sky-nocursor.service prisma-sky-terminal.service 2>/dev/null || true
+  rm -f "$UNIT" "$BIN" "$CONF" "$CUNIT" "$TUNIT" "$TBIN" "$TCONF"; systemctl daemon-reload
   say "Display helper removed."
   exit 0
 fi
@@ -149,7 +163,49 @@ CUNITEOF
   fi
 fi
 
-# 5. Use the same time zone as the Prisma Sky server (FullPageOS often starts on UTC)
+# 5. The Pi terminal (Admin → 🖥️ Pi terminal on this Pi's screen)
+if [ "$TERMINAL" = 0 ]; then
+  if [ -f "$TUNIT" ]; then
+    systemctl disable --now prisma-sky-terminal.service 2>/dev/null || true
+    rm -f "$TUNIT" "$TBIN" "$TCONF"; systemctl daemon-reload
+  fi
+  say "No Pi terminal (--no-terminal)."
+elif ! command -v python3 >/dev/null 2>&1; then
+  say "Skipping the Pi terminal: python3 isn't installed (sudo apt install python3, then run this again)."
+else
+  if [ -f "$HERE/prisma-sky-terminal" ]; then install -m 755 "$HERE/prisma-sky-terminal" "$TBIN"
+  else curl -fsSL "$RAW/prisma-sky-terminal" -o "$TBIN" && chmod 755 "$TBIN"; fi
+  ORIGINS="$SERVER"
+  for o in $TORIGINS; do
+    case "$o" in http://*|https://*) ;; *) o="http://$o" ;; esac
+    ORIGINS="$ORIGINS $(printf '%s' "$o" | sed -E 's#^(https?://[^/]+).*#\1#')"
+  done
+  printf 'PRISMA_TERMINAL_ORIGINS="%s"\n' "$ORIGINS" > "$TCONF"
+  cat > "$TUNIT" <<TUNITEOF
+[Unit]
+Description=Prisma Sky: Pi terminal for the admin page (this Pi only)
+After=network.target
+
+[Service]
+User=$KUSER
+Environment=HOME=$KHOME
+Environment=DISPLAY=:0
+EnvironmentFile=$TCONF
+ExecStart=$(command -v python3) $TBIN
+KillMode=mixed
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+TUNITEOF
+  systemctl daemon-reload
+  systemctl enable prisma-sky-terminal.service >/dev/null 2>&1
+  systemctl restart prisma-sky-terminal.service
+  say "Pi terminal ready: Admin → 🖥️ Pi terminal, on this Pi's screen (run with --no-terminal to remove it)."
+fi
+
+# 6. Use the same time zone as the Prisma Sky server (FullPageOS often starts on UTC)
 STZ=$(curl -fsS --max-time 8 "$SERVER/api/display" 2>/dev/null | sed -n 's/.*"tz":"\([^"]*\)".*/\1/p')
 if [ -n "$STZ" ] && command -v timedatectl >/dev/null 2>&1 && [ -e "/usr/share/zoneinfo/$STZ" ]; then
   CUR=$(timedatectl show -p Timezone --value 2>/dev/null)
