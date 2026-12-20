@@ -4,6 +4,25 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.28.0 — 2026-12-20
+
+### Changed
+- **Settings and Sleep & screensaver are easier to find your way around.** Options are grouped into cards by topic, each with a short description, instead of one long grid.
+  - **Settings:** Date & time, Calendar, Weather location, Meals, On-screen keyboard, Privacy & security, and links to the other settings pages.
+  - **Sleep & screensaver:** Photo screensaver, Evening dimming and Nightly sleep, each with its own on/off switch. A card's options dim while it's off.
+  - **Find a setting** box on both pages.
+  - One **Save changes** bar that stays at the bottom of the screen and says when you have unsaved changes. Leaving with unsaved changes asks first.
+  - The weather location now saves with everything else.
+
+### Added
+- **How photos fit the screen** for the screensaver (and the Photo frame widget):
+  - **Automatic** fills the screen but shows tall photos whole on a wide screen.
+  - **Fill the screen** always crops.
+  - **Whole photo** never crops, with a soft blurred copy of the photo around it.
+- **Heads stay in view when photos are cropped.** Prisma Sky works out where the interesting part of each photo is (usually faces) and crops around it, with extra room above. Photos you already have are done in the background after the update.
+- **🎯 Crop** on each photo in Admin → Photos: tap the part that should stay in view, with previews for a wide screen, an iPad and a tall frame.
+- **Menu text color** (Appearance → Own color for the menu text). It changes only the menu's labels and its clock.
+
 ## 1.27.0 — 2026-12-20
 
 ### Changed

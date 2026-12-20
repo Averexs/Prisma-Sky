@@ -41,7 +41,7 @@ function defaultSettings() {
     dimming: { enabled: false, start: '20:00', end: '07:00', level: 40, brightenOnTap: false }, // night dimming: level = % brightness kept // clock | black | dim | photos | off (Pi turns the monitor off)
     keyboard: 'auto', // on-screen keyboard: auto | on | off
     adminTimeoutMinutes: 60, // admin page signs out after this long without use
-    screensaver: { enabled: true, idleMinutes: 10, intervalSeconds: 12, showClock: true, shuffle: true },
+    screensaver: { enabled: true, idleMinutes: 10, intervalSeconds: 12, showClock: true, shuffle: true, fit: 'smart' },
     calendarRefreshMinutes: 15,
     parentPin: '',             // optional: required to redeem rewards / delete on tablet
     tabletEditing: { events: true, meals: true, lists: true, chores: true, notes: true, recipes: true },

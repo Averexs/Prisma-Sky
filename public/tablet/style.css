@@ -68,13 +68,13 @@ body:not(.loading) #boot { display: none; }
 }
 #nav .nav-btn {
   width: 3.9rem; padding: 0.45rem 0 0.4rem; margin-bottom: 0.3rem; border-radius: 0.95rem;
-  text-align: center; color: var(--muted);
+  text-align: center; color: var(--nav-text, var(--muted));
 }
 #nav .nav-btn .ni { font-size: 1.45rem; line-height: 1.7rem; display: block; }
 #nav .nav-btn .nl { font-size: 0.64rem; font-weight: 600; display: block; margin-top: 0.1rem; white-space: nowrap; letter-spacing: -0.01em; }
 #nav .nav-btn.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 #nav .nav-spacer { flex: 1; }
-#nav .nav-clock { font-size: 0.85rem; font-weight: 700; text-align: center; padding-bottom: 0.3rem; }
+#nav .nav-clock { font-size: 0.85rem; font-weight: 700; text-align: center; padding-bottom: 0.3rem; color: var(--nav-text, inherit); }
 #main { flex: 1; position: relative; overflow: hidden; }
 
 body.portrait #app { flex-direction: column-reverse; padding-bottom: env(safe-area-inset-bottom); }

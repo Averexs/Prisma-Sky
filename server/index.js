@@ -11,6 +11,7 @@ const weather = require('./weather');
 const recipes = require('./recipes');
 const recipeSage = require('./recipesage');
 
+const photoFocus = require('./photofocus');
 let sharp = null;
 try { sharp = require('sharp'); } catch (e) { console.warn('[photos] sharp not available, photos will not be resized'); }
 
@@ -112,7 +113,7 @@ function publicState() {
     lists: d.lists,
     countdowns: d.countdowns,
     notes: d.notes,
-    photos: d.photos.map(p => ({ id: p.id, url: '/photos/' + p.file, thumb: '/photos/thumbs/' + thumbName(p.file), caption: p.caption || '', w: p.w, h: p.h })),
+    photos: d.photos.map(p => ({ id: p.id, url: '/photos/' + p.file, thumb: '/photos/thumbs/' + thumbName(p.file), tiny: '/photos/tiny/' + thumbName(p.file), caption: p.caption || '', w: p.w, h: p.h, focus: p.focus || null })),
     meals: d.meals,
     recipes: d.recipes.map(recipes.summary),
     ha: ha.publicInfo()
@@ -144,6 +145,35 @@ app.get('/photos/thumbs/:name', async (req, res) => {
   } catch (e) { console.warn('[photos] thumbnail failed for ' + p.file + ': ' + e.message); }
   res.sendFile(path.join(store.PHOTO_DIR, p.file)); // no sharp: fall back to the photo itself
 });
+// A tiny copy of each photo; stretched to fill the screen it makes a soft,
+// blurred backdrop behind a photo shown whole (cheap for a Pi or an old iPad).
+app.get('/photos/tiny/:name', async (req, res) => {
+  const name = path.basename(req.params.name);
+  const p = db().photos.find(x => thumbName(x.file) === name);
+  if (!p) return res.status(404).end();
+  res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+  if (sharp) {
+    const out = path.join(THUMB_DIR, name.replace(/\.jpg$/, '') + '.tiny.jpg');
+    try {
+      if (!fs.existsSync(out)) await sharp(path.join(store.PHOTO_DIR, p.file)).rotate().resize(48, 48, { fit: 'inside' }).blur(1.2).jpeg({ quality: 70 }).toFile(out);
+      return res.sendFile(out);
+    } catch (e) { console.warn('[photos] tiny copy failed for ' + p.file + ': ' + e.message); }
+  }
+  res.sendFile(path.join(store.PHOTO_DIR, p.file));
+});
+// Work out focus points for photos that don't have one yet (photos added before 1.28).
+let focusQueue = Promise.resolve();
+function findFocus(p) {
+  focusQueue = focusQueue.then(async () => {
+    if (p.focusManual || p.focus) return;
+    try {
+      const f = await photoFocus.focusPoint(path.join(store.PHOTO_DIR, p.file));
+      if (f && db().photos.indexOf(p) >= 0 && !p.focusManual) { p.focus = f; store.touch(); }
+    } catch (e) { console.warn('[photos] focus point failed for ' + p.file + ': ' + e.message); }
+  });
+  return focusQueue;
+}
+setTimeout(() => { if (photoFocus.available()) db().photos.forEach(p => { if (!p.focus) findFocus(p); }); }, 5000).unref();
 // Small versions of recipe photos for the recipe grid (cards are ~440 px wide; the photos
 // are up to 1400 px, which is a lot for a Raspberry Pi or an old iPad to decode while scrolling).
 const RECIPE_THUMBS = path.join(store.PHOTO_DIR, 'recipes', 'thumbs');
@@ -952,6 +982,7 @@ app.post('/api/admin/photos', upload.array('photos', 50), async (req, res) => {
       }
       const p = { id, file, caption: '', original: f.originalname, w, h, uploadedAt: Date.now() };
       await makeThumb(file).catch(() => null);
+      p.focus = await photoFocus.focusPoint(path.join(store.PHOTO_DIR, file)).catch(() => null);
       db().photos.push(p); added.push(p);
     } catch (e) {
       console.warn('[photos] could not process ' + f.originalname + ': ' + e.message);
@@ -965,6 +996,12 @@ app.put('/api/admin/photos/:id', (req, res) => {
   const p = db().photos.find(x => x.id === req.params.id);
   if (!p) return bad(res, 'Not found', 404);
   if (req.body.caption !== undefined) p.caption = String(req.body.caption).slice(0, 200);
+  // Focus point: { x, y } in percent set by hand, or null to go back to the automatic one.
+  if (req.body.focus === null) { delete p.focus; delete p.focusManual; findFocus(p); }
+  else if (req.body.focus && typeof req.body.focus === 'object') {
+    const c = v => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+    p.focus = { x: c(req.body.focus.x), y: c(req.body.focus.y) }; p.focusManual = true;
+  }
   store.touch(); res.json(p);
 });
 app.delete('/api/admin/photos/:id', (req, res) => {
@@ -972,6 +1009,7 @@ app.delete('/api/admin/photos/:id', (req, res) => {
   if (p) {
     try { fs.unlinkSync(path.join(store.PHOTO_DIR, p.file)); } catch (e) {}
     try { fs.unlinkSync(path.join(THUMB_DIR, thumbName(p.file))); } catch (e) {}
+    try { fs.unlinkSync(path.join(THUMB_DIR, thumbName(p.file).replace(/\.jpg$/, '') + '.tiny.jpg')); } catch (e) {}
   }
   d.photos = d.photos.filter(x => x.id !== req.params.id);
   store.touch(); res.json({ ok: true });

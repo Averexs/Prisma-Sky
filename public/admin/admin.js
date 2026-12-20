@@ -762,6 +762,86 @@ function settingsPage(c, title, lead, fields, keyMap) {
   };
 }
 
+// ---------------------------------------------------------------- grouped settings pages
+// Settings laid out as cards, one per topic, so related options sit together:
+// a card can have an on/off switch in its header (its other options dim while
+// it's off). A search box filters cards and options; one save bar sticks to the
+// bottom of the screen and says when there are unsaved changes.
+//   groups: [{ id, icon, title, desc, toggle: 'path.enabled', fields: [...], extra: html, wide }]
+let unsavedCheck = () => false;
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a || a.getAttribute('href') === '#' + section || !unsavedCheck()) return;
+  if (!confirm('You have unsaved changes on this page. Leave without saving?')) { e.preventDefault(); e.stopPropagation(); }
+  else unsavedCheck = () => false;
+}, true);
+function cardField(f, obj) {
+  if (f.t !== 'checkbox') return fieldHtml(f, obj);
+  if (f.show && !f.show(obj)) return '';
+  const v = getPath(obj, f.k) ?? f.def;
+  return `<label class="sw-row f wide"><span class="sw-txt"><b>${esc(f.l)}</b>${f.hint ? `<span class="hint">${f.hint}</span>` : ''}</span>` +
+    `<span class="sw"><input type="checkbox" data-k="${f.k}" data-t="checkbox" ${v ? 'checked' : ''}><i></i></span></label>`;
+}
+function groupedPage(c, { title, lead, groups, keys, onSave, after }) {
+  const obj = JSON.parse(JSON.stringify(DB.settings));
+  const card = g => {
+    const on = g.toggle ? !!getPath(obj, g.toggle) : true;
+    return `<section class="set-card${g.wide ? ' wide' : ''}${on ? '' : ' off'}" data-card="${g.id}" data-kw="${esc(g.keywords || '')}">
+      <header><span class="ic">${g.icon}</span><div class="tt"><h2>${esc(g.title)}</h2>${g.desc ? `<p>${g.desc}</p>` : ''}</div>
+        ${g.toggle ? `<label class="sw big" title="On / off"><input type="checkbox" data-k="${g.toggle}" data-t="checkbox" data-card-toggle ${on ? 'checked' : ''}><i></i></label>` : ''}</header>
+      <div class="set-body"><div class="form-grid">${(g.fields || []).map(f => cardField(f, obj)).join('')}</div>${g.extra || ''}</div></section>`;
+  };
+  c.innerHTML = `<div class="set-head"><div><h1>${title}</h1><p class="lead">${lead}</p></div>
+      <input type="search" id="set-find" class="set-find" placeholder="🔎  Find a setting…" autocomplete="off"></div>
+    <div id="set-top"></div>
+    <div class="set-grid formroot">${groups.map(card).join('')}</div>
+    <p class="hint set-none hidden" id="set-none">No settings match.</p>
+    <div class="save-bar"><span id="save-state" class="hint">All changes saved</span><button class="btn primary" id="save">Save changes</button></div>`;
+  const root = $('.formroot', c);
+  wireForm(root, groups.flatMap(g => g.fields || []), obj, cur => Object.assign(obj, cur));
+  let dirty = false;
+  const mark = v => { dirty = v; $('#save-state', c).textContent = v ? 'You have unsaved changes' : 'All changes saved'; c.querySelector('.save-bar').classList.toggle('dirty', v); };
+  root.addEventListener('input', () => mark(true));
+  root.addEventListener('change', e => {
+    mark(true);
+    if (e.target.hasAttribute('data-card-toggle')) e.target.closest('.set-card').classList.toggle('off', !e.target.checked);
+  });
+  // Find a setting: matches card titles, descriptions, option names and hints.
+  $('#set-find', c).addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    let any = false;
+    // Option names and hints count; the choices inside drop-downs don't (too many false hits).
+    const words = el => $$('label, .sw-txt, .hint', el).map(x => x.textContent).join(' ').toLowerCase();
+    $$('.set-card', c).forEach(card => {
+      const head = (card.querySelector('header').textContent + ' ' + card.dataset.kw).toLowerCase();
+      const fields = $$('.form-grid > .f, .form-grid > .sw-row', card);
+      let hit = !q || head.includes(q);
+      fields.forEach(f => {
+        const m = !q || hit || words(f).includes(q);
+        f.classList.toggle('set-hide', !m);
+        if (m && q && !head.includes(q)) hit = true;
+      });
+      if (q && head.includes(q)) fields.forEach(f => f.classList.remove('set-hide'));
+      card.classList.toggle('hidden', !hit);
+      card.classList.toggle('found', !!q && hit);
+      any = any || hit;
+    });
+    $('#set-none', c).classList.toggle('hidden', any);
+  });
+  $('#save', c).onclick = async () => {
+    const data = readForm(root, obj);
+    const patch = {};
+    keys.forEach(k => { patch[k] = data[k]; });
+    const extra = onSave ? await onSave(data, patch) : null;
+    if (extra === false) return;
+    await saveSettings(Object.assign(patch, extra || {}));
+    mark(false); render();
+  };
+  // Leaving with unsaved changes asks first (see the click guard below).
+  unsavedCheck = () => dirty && document.body.contains(root);
+  if (after) after(c, root, () => mark(true));
+}
+
 // ---------------------------------------------------------------- widget catalog
 const WIDGETS = {
   clock: { icon: '🕒', name: 'Clock', size: [4, 2], fields: [{ k: 'showDate', l: 'Show date', t: 'checkbox', def: true }, { k: 'greeting', l: 'Show greeting', t: 'checkbox', def: true }, { k: 'name', l: 'Greeting name', ph: 'Smith family' }, { k: 'align', l: 'Alignment', t: 'select', def: 'left', o: [['left', 'Left'], ['center', 'Center'], ['right', 'Right']] }] },
@@ -772,7 +852,7 @@ const WIDGETS = {
   meals: { icon: '🍽️', name: "Today's meals", size: [3, 3], fields: [{ k: 'title', l: 'Title', def: "Today's Meals" }, { k: 'hideEmpty', l: 'Hide empty meal slots', t: 'checkbox', def: true }] },
   list: { icon: '🛒', name: 'List', size: [3, 3], fields: [{ k: 'listId', l: 'List', t: 'select', o: () => DB.lists.map(l => [l.id, l.icon + ' ' + l.name]) }, { k: 'max', l: 'Max items', t: 'number', def: 8, min: 1 }, { k: 'showDone', l: 'Show checked items', t: 'checkbox', def: false }] },
   countdowns: { icon: '⏳', name: 'Countdowns', size: [4, 2], fields: [{ k: 'title', l: 'Title', def: 'Countdowns' }, { k: 'max', l: 'Max shown', t: 'number', def: 3, min: 1 }] },
-  photos: { icon: '🖼️', name: 'Photo frame', size: [4, 3], fields: [{ k: 'intervalSeconds', l: 'Seconds per photo', t: 'number', def: 10, min: 3 }, { k: 'fit', l: 'Fit', t: 'select', def: 'cover', o: [['cover', 'Fill (crop)'], ['contain', 'Fit (no crop)']] }, { k: 'captions', l: 'Show captions', t: 'checkbox', def: true }] },
+  photos: { icon: '🖼️', name: 'Photo frame', size: [4, 3], fields: [{ k: 'intervalSeconds', l: 'Seconds per photo', t: 'number', def: 10, min: 3 }, { k: 'fit', l: 'How photos fit', t: 'select', def: 'smart', o: [['smart', 'Automatic (recommended)'], ['cover', 'Fill the frame (crops around faces)'], ['contain', 'Whole photo']] }, { k: 'captions', l: 'Show captions', t: 'checkbox', def: true }] },
   notes: { icon: '💬', name: 'Message board', size: [4, 3], fields: [{ k: 'title', l: 'Title', def: 'Message Board' }] },
   stars: { icon: '⭐', name: 'Star chart', size: [3, 3], fields: [{ k: 'title', l: 'Title', def: 'Stars' }] },
   members: { icon: '👨‍👩‍👧', name: 'Family', size: [4, 2], fields: [] },
@@ -901,6 +981,8 @@ SECTIONS.appearance = c => {
     { k: 'theme.background', l: 'Background color', t: 'color' },
     { k: 'theme.surface', l: 'Card color', t: 'color' },
     { k: 'theme.text', l: 'Text color', t: 'color' },
+    { k: 'theme.navTextOn', l: 'Own color for the menu text', t: 'checkbox', hint: 'The labels in the dashboard’s menu (and its clock). Nothing else changes. The page you’re on keeps the normal text color so it stays readable on its highlight.' },
+    { k: 'theme.navText', l: 'Menu text color', t: 'color', def: '#6b7280', show: o => !!(o.theme && o.theme.navTextOn) },
     { k: 'theme.backgroundImage', l: 'Background photo', t: 'select', o: photoOpts },
     { k: 'theme.font', l: 'Font', t: 'select', o: [['system', 'System (San Francisco)'], ['rounded', 'Rounded'], ['serif', 'Serif'], ['mono', 'Monospace']] },
     { k: 'theme.fontScale', l: 'Text size', t: 'number', step: 0.05, min: 0.6, max: 1.8, hint: '1 = default. Increase for viewing from across the room.' },
@@ -945,42 +1027,75 @@ SECTIONS.tabs = c => {
 };
 
 SECTIONS.settings = c => {
-  settingsPage(c, '⚙️ Settings', 'General options for the dashboard.', [
-    { k: 'timeFormat', l: 'Clock', t: 'select', o: [['12', '12-hour (3:30pm)'], ['24', '24-hour (15:30)']] },
-    { k: 'weekStart', l: 'Week starts on', t: 'select', num: true, o: [[0, 'Sunday'], [1, 'Monday'], [6, 'Saturday']] },
-    { k: 'defaultCalendarView', l: 'Default calendar view', t: 'select', o: [['day', 'Day (columns per person)'], ['week', 'Week'], ['month', 'Month'], ['schedule', 'List']] },
-    { k: 'calendarRefreshMinutes', l: 'Calendar sync interval (minutes)', t: 'number', min: 1, max: 1440 },
-    { k: 'adminTimeoutMinutes', l: 'Admin sign-out', t: 'select', num: true, o: [[15, 'After 15 minutes without use'], [30, 'After 30 minutes without use'], [60, 'After 1 hour without use'], [240, 'After 4 hours without use'], [1440, 'After 1 day without use'], [43200, 'After 30 days without use']], hint: 'The admin pages sign out by themselves after this long without a tap or keypress, so guests can’t get in. Works when an admin password is set.' },
-    { k: 'parentPin', l: 'Parent PIN', t: 'password', hint: 'Optional, digits only. Required on the tablet to redeem rewards and delete events/messages.' },
-    { k: 'mealSlotsText', l: 'Meal slots (comma separated)', wide: true },
-    { k: 'keyboard', l: 'On-screen keyboard', t: 'select', o: [['auto', 'Automatic: touchscreens without a keyboard (e.g. a Raspberry Pi)'], ['on', 'Always show'], ['off', 'Never show']], hint: 'iPads and phones use their own keyboard. To change this on one screen only, add ?keyboard=on or ?keyboard=off to its address.' }
-  ], []);
-  $('[data-k=mealSlotsText]').value = DB.settings.mealSlots.join(', ');
-  $('#save').onclick = async () => {
-    const d = readForm($('.formroot', c), {});
-    if (d.parentPin && !/^\d{3,8}$/.test(d.parentPin)) return toast('PIN must be 3–8 digits', true);
-    await saveSettings({
-      timeFormat: d.timeFormat, weekStart: Number(d.weekStart), defaultCalendarView: d.defaultCalendarView, calendarRefreshMinutes: d.calendarRefreshMinutes || 15,
-      parentPin: d.parentPin, mealSlots: d.mealSlotsText.split(',').map(s => s.trim()).filter(Boolean), keyboard: d.keyboard || 'auto',
-      adminTimeoutMinutes: Number(d.adminTimeoutMinutes) || 60
-    });
-    if (idle.ms) idleStart(Number(d.adminTimeoutMinutes) || 60);
-    render();
-  };
-  // Weather location
-  const loc = DB.settings.location;
-  c.insertAdjacentHTML('beforeend', `<h1 style="margin-top:36px">⛅ Weather location</h1><p class="lead">Weather is provided by Open-Meteo (free, no API key).</p>
-    <div class="panel"><div class="row"><input type="text" id="geo-q" placeholder="Search a city…" style="max-width:320px"><button class="btn" id="geo-go">Search</button></div>
-    <div id="geo-res" style="margin:10px 0"></div>
-    <div class="form-grid" id="loc-form">${formHtml([{ k: 'name', l: 'Display name' }, { k: 'lat', l: 'Latitude', t: 'number' }, { k: 'lon', l: 'Longitude', t: 'number' }, { k: 'units', l: 'Units', t: 'select', o: [['fahrenheit', '°F / mph'], ['celsius', '°C / km/h']] }], loc)}</div>
-    <div style="margin-top:14px"><button class="btn primary" id="loc-save">Save location</button></div></div>`);
-  $('#geo-go').onclick = async () => {
-    const res = await run(() => api('GET', '/api/admin/geocode?q=' + encodeURIComponent($('#geo-q').value)));
-    $('#geo-res').innerHTML = res.length ? res.map((r, i) => `<button class="btn small" data-geo="${i}" style="margin:2px">${esc(r.name)}</button>`).join('') : 'No matches';
-    $$('[data-geo]').forEach(b => b.onclick = () => { const r = res[b.dataset.geo]; $('#loc-form [data-k=name]').value = r.name; $('#loc-form [data-k=lat]').value = r.lat; $('#loc-form [data-k=lon]').value = r.lon; });
-  };
-  $('#geo-q').onkeydown = e => { if (e.key === 'Enter') $('#geo-go').click(); };
-  $('#loc-save').onclick = () => saveSettings({ location: readForm($('#loc-form'), loc) }, 'Location saved');
+  const isWin = window.PS_ABOUT && window.PS_ABOUT.platform === 'windows';
+  groupedPage(c, {
+    title: '⚙️ Settings',
+    lead: 'General options for the dashboard and the admin pages.',
+    keys: ['timeFormat', 'weekStart', 'defaultCalendarView', 'calendarRefreshMinutes', 'keyboard', 'adminTimeoutMinutes', 'parentPin', 'location'],
+    groups: [
+      { keywords: 'clock 12-hour 24-hour am pm date format mm/dd/yyyy monday sunday', id: 'time', icon: '🕒', title: 'Date & time', desc: 'How times and weeks show on every screen. Dates always show as mm/dd/yyyy.',
+        fields: [
+          { k: 'timeFormat', l: 'Clock', t: 'select', o: [['12', '12-hour (3:30 PM)'], ['24', '24-hour (15:30)']] },
+          { k: 'weekStart', l: 'Week starts on', t: 'select', num: true, o: [[0, 'Sunday'], [1, 'Monday'], [6, 'Saturday']] }
+        ] },
+      { keywords: 'sync refresh google icloud outlook ics view day week month list', id: 'cal', icon: '📅', title: 'Calendar', desc: 'What the Calendar page opens to, and how often linked calendars are checked for changes.',
+        fields: [
+          { k: 'defaultCalendarView', l: 'Opens in', t: 'select', o: [['day', 'Day (columns per person)'], ['week', 'Week'], ['month', 'Month'], ['schedule', 'List']] },
+          { k: 'calendarRefreshMinutes', l: 'Check linked calendars every (minutes)', t: 'number', min: 1, max: 1440 }
+        ],
+        extra: '<p class="hint" style="margin:10px 0 0">Add or remove linked calendars under <a href="#calendars">Calendars</a>.</p>' },
+      { keywords: 'city zip postcode location temperature fahrenheit celsius forecast', id: 'weather', icon: '⛅', title: 'Weather location', desc: 'Where the weather comes from (Open-Meteo, free, no account needed).',
+        fields: [
+          { k: 'location.name', l: 'Name shown on the dashboard' },
+          { k: 'location.units', l: 'Units', t: 'select', o: [['fahrenheit', '°F / mph'], ['celsius', '°C / km/h']] },
+          { k: 'location.lat', l: 'Latitude', t: 'number' }, { k: 'location.lon', l: 'Longitude', t: 'number' }
+        ],
+        extra: `<div class="row" style="margin-top:12px"><input type="text" id="geo-q" placeholder="Find a city or ZIP code…" style="flex:1;min-width:180px"><button class="btn" id="geo-go" type="button">Search</button></div><div id="geo-res" style="margin-top:8px"></div>` },
+      { keywords: 'breakfast lunch dinner snack meal plan', id: 'meals', icon: '🍽️', title: 'Meals', desc: 'The meal times on the meal plan, in order.',
+        fields: [{ k: 'mealSlotsText', l: 'Meal slots (separate with commas)', wide: true }] },
+      { keywords: 'osk type touch raspberry pi', id: 'kb', icon: '⌨️', title: 'On-screen keyboard', desc: 'For touchscreens without a keyboard, such as a Raspberry Pi. iPads and phones use their own keyboard.',
+        fields: [{ k: 'keyboard', l: 'Show it', t: 'select', wide: true, o: [['auto', 'Automatically on touchscreens without a keyboard'], ['on', 'Always'], ['off', 'Never']],
+          hint: 'To change it on one screen only, add ?keyboard=on or ?keyboard=off to that screen’s address.' }] },
+      { keywords: 'password pin lock guest kids logout sign out timeout', id: 'sec', icon: '🔒', title: 'Privacy & security', desc: 'Keep guests and kids out of the admin pages and away from rewards.',
+        fields: [
+          { k: 'adminTimeoutMinutes', l: 'Sign out of admin', t: 'select', num: true, o: [[15, 'After 15 minutes without use'], [30, 'After 30 minutes without use'], [60, 'After 1 hour without use'], [240, 'After 4 hours without use'], [1440, 'After 1 day without use'], [43200, 'After 30 days without use']],
+            hint: 'Works when an admin password is set.' },
+          { k: 'parentPin', l: 'Parent PIN', t: 'password', hint: 'Optional, 3–8 digits. Needed on the dashboard to redeem rewards and delete events or messages.' }
+        ] },
+      { keywords: 'appearance colors theme menu backup restore windows tabs', id: 'more', icon: '🧭', title: 'More settings', desc: 'Other pages with settings.',
+        extra: `<div class="set-links">
+          <a href="#appearance">🎨 Appearance <span>colors, fonts, menu text</span></a>
+          <a href="#sleep">🌙 Sleep &amp; screensaver <span>photo frame, dimming, night</span></a>
+          <a href="#tabs">🗂️ Navigation tabs <span>which pages show in the menu</span></a>
+          <a href="#backup">💾 Backup &amp; restore <span>save or move your data</span></a>
+          ${isWin ? '<a href="#windows">🪟 Windows settings <span>port, password, firewall</span></a>' : ''}</div>` }
+    ],
+    onSave: async d => {
+      if (d.parentPin && !/^\d{3,8}$/.test(d.parentPin)) { toast('The parent PIN must be 3–8 digits', true); return false; }
+      if (idle.ms) idleStart(Number(d.adminTimeoutMinutes) || 60);
+      return {
+        weekStart: Number(d.weekStart), calendarRefreshMinutes: d.calendarRefreshMinutes || 15,
+        adminTimeoutMinutes: Number(d.adminTimeoutMinutes) || 60, keyboard: d.keyboard || 'auto',
+        mealSlots: String(d.mealSlotsText || '').split(',').map(x => x.trim()).filter(Boolean),
+        location: Object.assign({}, DB.settings.location, d.location)
+      };
+    },
+    after: (c, root, changed) => {
+      $('[data-k=mealSlotsText]', c).value = DB.settings.mealSlots.join(', ');
+      const go = async () => {
+        const q = $('#geo-q', c).value.trim(); if (!q) return;
+        const res = await run(() => api('GET', '/api/admin/geocode?q=' + encodeURIComponent(q)));
+        $('#geo-res', c).innerHTML = res && res.length ? res.map((r, i) => `<button class="btn small" type="button" data-geo="${i}" style="margin:2px">${esc(r.name)}</button>`).join('') : '<span class="hint">No matches</span>';
+        $$('[data-geo]', c).forEach(b => b.onclick = () => {
+          const r = res[b.dataset.geo];
+          $('[data-k="location.name"]', c).value = r.name; $('[data-k="location.lat"]', c).value = r.lat; $('[data-k="location.lon"]', c).value = r.lon;
+          $('#geo-res', c).innerHTML = `<span class="hint">✓ ${esc(r.name)} — remember to save</span>`; changed();
+        });
+      };
+      $('#geo-go', c).onclick = go;
+      $('#geo-q', c).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    }
+  });
 };
 
 SECTIONS.sleep = c => { sleepPage(c); sleepClock(c); };
@@ -1000,24 +1115,42 @@ async function sleepClock(c) {
   if (!k.tz) msg = `<div class="warn">⚠️ The server doesn’t know your time zone, so it’s using UTC (it thinks it’s <b>${esc(fmt(k.time))}</b>). Add <code>- TZ=${esc(myTZ || 'America/New_York')}</code> under <code>environment:</code> in Prisma Sky’s docker-compose file and restart it. Until then, each screen sleeps by its own clock.</div>`;
   else if (mismatch) msg = `<div class="warn">⚠️ The server’s time zone is <b>${esc(k.tz)}</b> (it’s <b>${esc(fmt(k.time))}</b> there), but this computer says <b>${esc(fmt(myHM))}</b>${myTZ ? ' (' + esc(myTZ) + ')' : ''}. Screens follow the server, so if that’s the wrong time zone, ${k.platform === 'windows' ? 'change the time zone on the PC that runs Prisma Sky (Settings → Time &amp; language), then restart the “Prisma Sky” service or the PC' : 'change <code>TZ</code> in Prisma Sky’s docker-compose file and restart it'}.</div>`;
   else msg = `<p class="hint" style="margin:0">🕒 Screens follow the server’s clock: it’s <b>${esc(fmt(k.time))}</b> (${esc(k.tz)}). ${!sl.enabled ? 'Nightly sleep is off.' : k.asleep ? `The dashboard is asleep now, until ${esc(fmt(sl.end))}.` : `The dashboard goes to sleep at ${esc(fmt(sl.start))}.`} After a tap, a screen stays awake for ${Number(sl.wakeMinutes) || 2} minute${(Number(sl.wakeMinutes) || 2) === 1 ? '' : 's'} before it goes back to sleep.</p>`;
-  const box = document.createElement('div'); box.className = 'panel'; box.innerHTML = msg;
-  const lead = $('.lead', c); if (lead) lead.after(box);
+  const box = document.createElement('div'); box.className = 'panel set-note'; box.innerHTML = msg;
+  const top = $('#set-top', c); if (top) top.appendChild(box); else { const lead = $('.lead', c); if (lead) lead.after(box); }
 }
-const sleepPage = c => settingsPage(c, '🌙 Sleep & screensaver', 'The dashboard can turn into a photo frame when nobody is using it, and sleep overnight. An iPad can only show a dark screen (web apps can’t switch its backlight off). A Raspberry Pi display can turn the monitor fully off: choose “Turn the screen off” and install the display helper (see prisma-sky.com → Raspberry Pi).', [
-  { k: 'screensaver.enabled', l: 'Photo screensaver when idle', t: 'checkbox' },
-  { k: 'screensaver.idleMinutes', l: 'Start after (minutes idle)', t: 'number', min: 1 },
-  { k: 'screensaver.intervalSeconds', l: 'Seconds per photo', t: 'number', min: 3 },
-  { k: 'screensaver.showClock', l: 'Show clock & weather on photos', t: 'checkbox' },
-  { k: 'screensaver.shuffle', l: 'Shuffle photos', t: 'checkbox' },
-  { k: 'dimming.enabled', l: 'Dim the screen in the evening', t: 'checkbox', hint: 'Darkens the dashboard during these hours so it isn’t glaring at night. It fades gently in and out.' },
-  { k: 'dimming.start', l: 'Dim from', t: 'time' }, { k: 'dimming.end', l: 'Until', t: 'time' },
-  { k: 'dimming.level', l: 'Brightness while dimmed (%)', t: 'number', min: 10, max: 90, step: 10, def: 40, hint: '100 would be normal brightness. Lower is darker.' },
-  { k: 'dimming.brightenOnTap', l: 'Brighten while someone is using it', t: 'checkbox', hint: 'Back to full brightness after a tap, then dims again once nobody has touched it for the “stay awake” time below.' },
-  { k: 'sleep.enabled', l: 'Nightly sleep mode', t: 'checkbox' },
-  { k: 'sleep.start', l: 'Sleep at', t: 'time' }, { k: 'sleep.end', l: 'Wake at', t: 'time' },
-  { k: 'sleep.mode', l: 'While asleep show', t: 'select', o: [['clock', 'Dim clock'], ['dim', 'Darkened screen with clock'], ['black', 'Black screen'], ['photos', 'Photo slideshow'], ['off', 'Turn the screen off (Raspberry Pi with the Prisma Sky display helper)']] },
-  { k: 'sleep.wakeMinutes', l: 'After a tap at night, stay awake for (minutes)', t: 'number', min: 1, max: 60, def: 2 }
-], ['screensaver', 'dimming', 'sleep']);
+const sleepPage = c => groupedPage(c, {
+  title: '🌙 Sleep & screensaver',
+  lead: 'What the screens do when nobody is using them, in the evening, and overnight.',
+  keys: ['screensaver', 'dimming', 'sleep'],
+  groups: [
+    { keywords: 'photo frame slideshow idle crop cut off heads fit fill whole', id: 'saver', icon: '🖼️', title: 'Photo screensaver', toggle: 'screensaver.enabled',
+      desc: 'When nobody has touched a screen for a while, it becomes a photo frame. A tap brings the dashboard back.',
+      fields: [
+        { k: 'screensaver.idleMinutes', l: 'Start after (minutes without a tap)', t: 'number', min: 1 },
+        { k: 'screensaver.intervalSeconds', l: 'Seconds per photo', t: 'number', min: 3 },
+        { k: 'screensaver.fit', l: 'How photos fit the screen', t: 'select', def: 'smart', wide: true, o: [
+          ['smart', 'Automatic (recommended)'], ['fill', 'Fill the screen'], ['whole', 'Whole photo']],
+          hint: '<b>Automatic</b> fills the screen, but shows a photo whole when its shape is very different (like a tall photo on a wide screen). <b>Fill</b> crops every photo around the part with people in it, so heads stay in view. <b>Whole</b> never crops, with soft blurred edges. If a photo still gets cut off, open <a href="#photos">Photos</a> and tap 🎯 Crop on it.' },
+        { k: 'screensaver.showClock', l: 'Show the clock and weather on the photos', t: 'checkbox' },
+        { k: 'screensaver.shuffle', l: 'Shuffle photos', t: 'checkbox', hint: 'Off shows them in the order they were added.' }
+      ],
+      extra: DB.photos.length ? '' : '<p class="warn" style="margin:12px 0 0">No photos yet: add some under <a href="#photos">Photos</a>, or the screensaver has nothing to show.</p>' },
+    { keywords: 'brightness night evening dark', id: 'dim', icon: '🌆', title: 'Evening dimming', toggle: 'dimming.enabled',
+      desc: 'Darkens the dashboard during these hours so it isn’t glaring at night. It fades gently in and out.',
+      fields: [
+        { k: 'dimming.start', l: 'Dim from', t: 'time' }, { k: 'dimming.end', l: 'Until', t: 'time' },
+        { k: 'dimming.level', l: 'Brightness while dimmed (%)', t: 'number', min: 10, max: 90, step: 10, def: 40, hint: '100 would be normal brightness. Lower is darker.' },
+        { k: 'dimming.brightenOnTap', l: 'Brighten while someone is using it', t: 'checkbox', hint: 'Back to full brightness after a tap, then dims again once nobody has touched it for the “stay awake” time under Nightly sleep.' }
+      ] },
+    { keywords: 'night bedtime wake screen off monitor dark black', id: 'sleep', icon: '🌙', title: 'Nightly sleep', toggle: 'sleep.enabled',
+      desc: 'Overnight the dashboard goes to sleep. An iPad can only show a dark screen (web apps can’t switch its backlight off). A Raspberry Pi can turn its monitor fully off with the display helper (see prisma-sky.com → Raspberry Pi).',
+      fields: [
+        { k: 'sleep.start', l: 'Sleep at', t: 'time' }, { k: 'sleep.end', l: 'Wake at', t: 'time' },
+        { k: 'sleep.mode', l: 'While asleep show', t: 'select', wide: true, o: [['clock', 'Dim clock'], ['dim', 'Darkened screen with clock'], ['black', 'Black screen'], ['photos', 'Photo slideshow'], ['off', 'Turn the screen off (Raspberry Pi with the Prisma Sky display helper)']] },
+        { k: 'sleep.wakeMinutes', l: 'After a tap at night, stay awake for (minutes)', t: 'number', min: 1, max: 60, def: 2 }
+      ] }
+  ]
+});
 
 // ---------------------------------------------------------------- Smart Home (Home Assistant)
 const HA_ICON = { light: '💡', switch: '🔌', input_boolean: '🔘', fan: '🌀', climate: '🌡️', cover: '🪟', lock: '🔒', scene: '🎬', script: '📜', button: '🔲', input_button: '🔲',
@@ -1257,10 +1390,58 @@ SECTIONS.smarthome = async c => {
   }
 };
 
+const focusPos = p => { const f = p.focus || { x: 50, y: 40 }; return f.x + '% ' + f.y + '%'; };
+// Same crop as the dashboard: focus a little below the middle, never past the photo's edges.
+function cropPos(pw, ph, f, fw, fh) {
+  if (!pw || !ph || !fw || !fh) return f.x + '% ' + f.y + '%';
+  const k = Math.max(fw / pw, fh / ph), sw = pw * k, sh = ph * k;
+  const axis = (focus, size, view, at) => size - view < 1 ? 50 : Math.round(Math.max(0, Math.min(1, (focus / 100 * size - at * view) / (size - view))) * 1000) / 10;
+  return axis(f.x, sw, fw, 0.5) + '% ' + axis(f.y, sh, fh, 0.6) + '%';
+}
+// Pick the part of a photo that must stay in view when it's cropped to fill a
+// screen (the screensaver and photo frames). Tap the photo; the previews show
+// how it'll look on a wide screen, an iPad and a tall frame.
+function focusDialog(p) {
+  if (!p) return;
+  let f = Object.assign({ x: 50, y: 40 }, p.focus || {}), auto = !p.focusManual;
+  const url = '/photos/' + p.file;
+  const body = `<p class="hint" style="margin-top:0">Tap the part that should always stay in view, such as people’s faces. Prisma Sky finds a spot on its own (“Automatic”); set one here when it guesses wrong.</p>
+    <div class="fc-wrap"><div class="fc-pick" id="fc-pick"><img src="${esc(url)}" alt="" draggable="false"><div class="fc-dot" id="fc-dot"></div></div>
+      <div class="fc-prev"><div><div class="fc-box" style="aspect-ratio:16/9"></div><span class="hint">Wide screen (Raspberry Pi)</span></div>
+        <div><div class="fc-box" style="aspect-ratio:4/3"></div><span class="hint">iPad</span></div>
+        <div><div class="fc-box" style="aspect-ratio:3/4;width:55%"></div><span class="hint">Tall photo frame</span></div></div></div>
+    <p class="hint" id="fc-state" style="margin-bottom:0"></p>`;
+  const dlg = dialog('Crop: what stays in view', body, { wide: true, saveLabel: 'Save', onSave: async () => {
+    await run(() => api('PUT', '/api/admin/photos/' + p.id, { focus: auto ? null : f }), auto ? 'Back to automatic' : 'Saved');
+    await reload(); render();
+  } });
+  const foot = $('footer', dlg);
+  const autoBtn = document.createElement('button'); autoBtn.className = 'btn'; autoBtn.textContent = 'Use automatic';
+  foot.insertBefore(autoBtn, foot.firstChild);
+  const draw = () => {
+    $('#fc-dot', dlg).style.left = f.x + '%'; $('#fc-dot', dlg).style.top = f.y + '%';
+    $$('.fc-box', dlg).forEach(b => { b.style.backgroundImage = `url('${url}')`; b.style.backgroundPosition = cropPos(p.w, p.h, f, b.clientWidth, b.clientHeight); });
+    $('#fc-state', dlg).textContent = auto ? (p.focusManual ? 'Automatic: saved photos get their spot worked out again.' : 'Automatic spot (worked out by Prisma Sky).') : 'Your spot.';
+    autoBtn.disabled = auto;
+  };
+  const pick = $('#fc-pick', dlg);
+  const setFrom = e => {
+    const r = $('img', pick).getBoundingClientRect(), t = e.touches ? e.touches[0] : e;
+    f = { x: Math.round(Math.max(0, Math.min(1, (t.clientX - r.left) / r.width)) * 100), y: Math.round(Math.max(0, Math.min(1, (t.clientY - r.top) / r.height)) * 100) };
+    auto = false; draw();
+  };
+  let down = false;
+  pick.addEventListener('pointerdown', e => { down = true; pick.setPointerCapture(e.pointerId); setFrom(e); });
+  pick.addEventListener('pointermove', e => { if (down) setFrom(e); });
+  pick.addEventListener('pointerup', () => { down = false; });
+  autoBtn.onclick = () => { auto = true; if (!p.focusManual && p.focus) f = Object.assign({}, p.focus); draw(); };
+  draw();
+}
 SECTIONS.photos = c => {
   c.innerHTML = `<h1>🖼️ Photos</h1><p class="lead">Photos are used by the Photo frame widget, the Photos tab and the screensaver. Large photos are automatically resized so older iPads don’t run out of memory. (HEIC: export as JPEG first.)</p>
     <div class="drop" id="drop">Drag photos here or <label class="btn" style="margin-left:6px">Choose files<input type="file" id="file" accept="image/*" multiple hidden></label><div id="up-status" style="margin-top:8px"></div></div>
-    <div class="photo-grid">${DB.photos.map(p => `<div class="photo"><div class="img" style="background-image:url('/photos/${esc(p.file)}')"></div>
+    <div class="photo-grid">${DB.photos.map(p => `<div class="photo"><div class="img" style="background-image:url('/photos/${esc(p.file)}');background-position:${cropPos(p.w, p.h, p.focus || { x: 50, y: 40 }, 4, 3)}">
+        <button class="ph-focus-btn" data-focus="${p.id}" title="Choose which part stays in view when the photo is cropped">🎯 Crop${p.focusManual ? ' ✓' : ''}</button></div>
       <div class="meta"><input type="text" value="${esc(p.caption || '')}" placeholder="Caption" data-cap="${p.id}"><button class="btn small danger" data-del="${p.id}">✕</button></div></div>`).join('')}</div>
     ${DB.photos.length ? '' : '<div class="panel empty">No photos yet.</div>'}`;
   const upload = async files => {
@@ -1279,6 +1460,7 @@ SECTIONS.photos = c => {
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); upload(e.dataTransfer.files); };
   $$('[data-cap]', c).forEach(i => i.onchange = () => run(() => api('PUT', '/api/admin/photos/' + i.dataset.cap, { caption: i.value }), 'Caption saved'));
+  $$('[data-focus]', c).forEach(b => b.onclick = () => focusDialog(DB.photos.find(p => p.id === b.dataset.focus)));
   $$('[data-del]', c).forEach(b => b.onclick = async () => { if (!confirm('Delete this photo?')) return; await run(() => api('DELETE', '/api/admin/photos/' + b.dataset.del)); await reload(); render(); });
 };
 
@@ -1714,7 +1896,7 @@ async function start() {
     if (APP_VERSION) $('#app-ver').textContent = 'Prisma Sky v' + APP_VERSION + ' · What’s new ↗';
     $('#shell').classList.remove('hidden');
     render();
-    const about = await api('GET', '/api/admin/about').catch(() => null);
+    const about = await api('GET', '/api/admin/about').catch(() => null); window.PS_ABOUT = about;
     if (about && about.platform === 'windows') winInfo(about);
     if (!s.passwordSet) toast(about && about.platform === 'windows' ? 'Tip: set an admin password under 🪟 Windows settings to protect this console' : 'Tip: set ADMIN_PASSWORD in docker-compose.yml to protect this console');
   } catch (e) { if (!$('#login').classList.contains('hidden')) return; toast(e.message, true); }

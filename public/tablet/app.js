@@ -286,6 +286,9 @@
     root.setProperty('--accent', t.accent || '#5b7cfa');
     root.setProperty('--accent-text', ink(t.accent || '#5b7cfa'));
     root.setProperty('--radius', (t.radius == null ? 18 : t.radius) + 'px');
+    // Menu text color (Appearance): only the menu's labels and its clock.
+    if (t.navTextOn && /^#[0-9a-f]{6}$/i.test(t.navText || '')) root.setProperty('--nav-text', t.navText);
+    else root.removeProperty('--nav-text');
     if (!dark) {
       root.setProperty('--bg', t.background || '#f6f4ef');
       root.setProperty('--surface', t.surface || '#ffffff');
@@ -589,7 +592,7 @@
 
   W.photos = function (o, wid) {
     if (!S.data.photos.length) return '<div class="card"><div class="wb"><div class="scroll"><div class="empty">Upload photos in the admin console.</div></div></div></div>';
-    return '<div class="card">' + frame('w-' + wid, o.intervalSeconds || 10, o.fit === 'contain', o.captions !== false) + '</div>';
+    return '<div class="card">' + frame('w-' + wid, o.intervalSeconds || 10, o.fit === 'contain' ? 'whole' : o.fit === 'cover' ? 'fill' : 'smart', o.captions !== false) + '</div>';
   };
 
   W.notes = function (o, wid) {
@@ -647,12 +650,51 @@
 
   // ------------------------------------------------------------------ slideshow frames
   var frames = {}; // id -> { idx, at, interval }
-  function frame(id, interval, contain, captions) {
+  // How a photo sits in its frame:
+  //   fill  - fill the frame, cropping around the photo's focus point (usually faces)
+  //   whole - show the whole photo over a soft blurred copy of itself
+  //   smart - fill when the photo's shape is close to the frame's, otherwise whole
+  function photoStyle(p, fit, el) {
+    var f = p.focus || { x: 50, y: 40 };
+    var mode = fit === 'whole' || fit === 'contain' ? 'whole' : fit === 'smart' ? 'smart' : 'fill';
+    if (mode === 'smart') {
+      var fw = (el && el.clientWidth) || window.innerWidth, fh = (el && el.clientHeight) || window.innerHeight;
+      var r = p.w && p.h && fw && fh ? (p.w / p.h) / (fw / fh) : 1;
+      mode = r > 1.35 || r < 1 / 1.35 ? 'whole' : 'fill';
+    }
+    if (mode === 'whole') {
+      return 'background-image:url(' + p.url + '),linear-gradient(rgba(0,0,0,0.35),rgba(0,0,0,0.35))' + (p.tiny ? ',url(' + p.tiny + ')' : '') +
+        ';background-size:contain,cover,cover;background-position:center,center,center;background-repeat:no-repeat';
+    }
+    return 'background-image:url(' + p.url + ');background-size:cover;background-position:' + cropPos(p, f, el) + ';background-repeat:no-repeat';
+  }
+  // Where to crop a photo that fills its frame. The focus point (usually faces)
+  // goes a little below the middle of the screen, so there's more room above it
+  // and heads don't get cut off; the photo never slides past its own edges.
+  function cropPos(p, f, el) {
+    var fw = (el && el.clientWidth) || window.innerWidth, fh = (el && el.clientHeight) || window.innerHeight;
+    if (!p.w || !p.h || !fw || !fh) return f.x + '% ' + f.y + '%';
+    var k = Math.max(fw / p.w, fh / p.h), sw = p.w * k, sh = p.h * k;
+    var axis = function (focus, size, view, at) {
+      if (size - view < 1) return 50;
+      var off = focus / 100 * size - at * view;
+      return Math.round(Math.max(0, Math.min(1, off / (size - view))) * 1000) / 10;
+    };
+    return axis(f.x, sw, fw, 0.5) + '% ' + axis(f.y, sh, fh, 0.6) + '%';
+  }
+  function frame(id, interval, fit, captions) {
+    if (fit === true) fit = 'whole'; else if (fit === false || !fit) fit = 'fill';
     if (!frames[id]) frames[id] = { idx: Math.floor(Math.random() * Math.max(1, S.data.photos.length)), at: Date.now(), interval: interval };
     frames[id].interval = interval;
     var p = S.data.photos[frames[id].idx % S.data.photos.length];
-    return '<div class="ph-frame' + (contain ? ' contain' : '') + '" data-frame="' + id + '" data-cap="' + (captions ? 1 : 0) + '">' +
-      '<div class="img on" style="background-image:url(' + esc(p.url) + ')"></div><div class="img"></div>' +
+    var box = document.querySelector('[data-frame="' + id + '"]');
+    // The first time, the frame isn't on screen yet; size it up once it is.
+    if (!box && fit === 'smart') setTimeout(function () {
+      var el = document.querySelector('[data-frame="' + id + '"]'), on = el && el.querySelector('.img.on');
+      if (on) on.setAttribute('style', photoStyle(p, fit, el));
+    }, 0);
+    return '<div class="ph-frame" data-frame="' + id + '" data-fit="' + fit + '" data-cap="' + (captions ? 1 : 0) + '">' +
+      '<div class="img on" style="' + esc(photoStyle(p, fit, box)) + '"></div><div class="img"></div>' +
       (captions && p.caption ? '<div class="ph-cap">' + esc(p.caption) + '</div>' : '') + '</div>';
   }
   function advanceFrame(el, delta) {
@@ -668,7 +710,7 @@
       if (layers.length < 2) return;
       var on = layers[0].className.indexOf('on') !== -1 ? layers[0] : layers[1];
       var off = on === layers[0] ? layers[1] : layers[0];
-      off.style.backgroundImage = 'url(' + p.url + ')';
+      off.setAttribute('style', photoStyle(p, el.getAttribute('data-fit'), el));
       off.className = 'img on'; on.className = 'img';
       var cap = el.querySelector('.ph-cap');
       if (el.getAttribute('data-cap') === '1') {
@@ -2557,7 +2599,7 @@
     var sv = $('saver'), cls = '', inner = '';
     var hasPhotos = S.data.photos.length > 0;
     if (mode === 'photos' && hasPhotos) {
-      inner = frame('saver', settings().screensaver.intervalSeconds || 12, false, true);
+      inner = frame('saver', settings().screensaver.intervalSeconds || 12, settings().screensaver.fit || 'smart', true);
       if (settings().screensaver.showClock !== false) inner += '<div class="sv-clock"><div class="time js-time-s"></div><div class="date js-date"></div><div class="wx js-wx"></div></div>';
     } else if (mode === 'black' || mode === 'off') {
       cls = 'black';
