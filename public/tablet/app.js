@@ -1318,6 +1318,16 @@
     return '<input type="hidden" id="' + id + '" value="' + esc(v || '') + '">' +
       '<span class="datef" id="' + id + '-show" data-a="date-pick" data-x="' + id + '">' + (window.PrismaDate ? PrismaDate.mdy(v) : v) + '</span>';
   }
+  // A time box in the dashboard's clock format (Settings → Clock: 12- or 24-hour).
+  function timeField(id, v) {
+    return '<input type="hidden" id="' + id + '" value="' + esc(v || '') + '">' +
+      '<span class="datef timef" id="' + id + '-show" data-a="time-pick" data-x="' + id + '">' + (window.PrismaDate ? PrismaDate.time(v, !is24()) : v) + '</span>';
+  }
+  function setTimeField(id, v) {
+    var inp = $(id), show = $(id + '-show');
+    if (inp) inp.value = v;
+    if (show) show.innerHTML = window.PrismaDate ? PrismaDate.time(v, !is24()) : v;
+  }
   function setDateField(id, v) {
     var inp = $(id), show = $(id + '-show');
     if (inp) inp.value = v;
@@ -1339,9 +1349,9 @@
     var body = '<div class="fld"><label>Title</label><input type="text" id="f-title" value="' + esc(e ? e.title : '') + '" placeholder="Soccer practice"></div>' +
       '<div class="fld"><label>All day &nbsp;<span class="toggle' + (allDay ? ' on' : '') + '" id="f-allday" data-a="toggle-allday"></span></label></div>' +
       '<div class="fld-row"><div class="fld"><label>Starts</label>' + dateField('f-sdate', sDate) + '</div>' +
-      '<div class="fld js-time-f' + (allDay ? ' hidden' : '') + '"><label>&nbsp;</label><input type="time" id="f-stime" value="' + sTime + '"></div></div>' +
+      '<div class="fld js-time-f' + (allDay ? ' hidden' : '') + '"><label>&nbsp;</label>' + timeField('f-stime', sTime) + '</div></div>' +
       '<div class="fld-row"><div class="fld"><label>Ends</label>' + dateField('f-edate', eDate) + '</div>' +
-      '<div class="fld js-time-f' + (allDay ? ' hidden' : '') + '"><label>&nbsp;</label><input type="time" id="f-etime" value="' + eTime + '"></div></div>' +
+      '<div class="fld js-time-f' + (allDay ? ' hidden' : '') + '"><label>&nbsp;</label>' + timeField('f-etime', eTime) + '</div></div>' +
       '<div class="fld"><label>Who</label>' + memberPicks('ev-m', e ? e.memberIds : [], true) + '</div>' +
       '<div class="fld"><label>Repeat</label><select id="f-repeat">' + map([['none', 'Does not repeat'], ['daily', 'Every day'], ['weekly', 'Every week'], ['biweekly', 'Every 2 weeks'], ['monthly', 'Every month'], ['yearly', 'Every year']], function (o) {
         return '<option value="' + o[0] + '"' + (rep === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
@@ -2030,6 +2040,25 @@
     } });
   };
 
+  A['time-pick'] = function (id) {
+    var inp = $(id);
+    if (!inp || !window.PrismaDate) return;
+    var ae = document.activeElement; if (ae && ae.blur && ae !== document.body) ae.blur();
+    var before = inp.value;
+    PrismaDate.openTime(inp.value, { h12: !is24(), onPick: function (v) {
+      setTimeField(id, v);
+      var toMin = function (t) { var p = String(t || '0:0').split(':'); return (+p[0]) * 60 + (+p[1]); };
+      var sd = $('f-sdate') && $('f-sdate').value, ed = $('f-edate') && $('f-edate').value;
+      // Moving the start keeps the event's length; an end before the start moves to an hour after it.
+      if (id === 'f-stime' && $('f-etime') && sd === ed) {
+        var len = toMin($('f-etime').value) - toMin(before);
+        if (len <= 0) len = 60;
+        var end = toMin(v) + len;
+        if (end < 24 * 60) setTimeField('f-etime', pad(Math.floor(end / 60)) + ':' + pad(end % 60));
+        else { setTimeField('f-etime', pad(Math.floor((end - 1440) / 60)) + ':' + pad(end % 60)); setDateField('f-edate', ymd(addDays(parseYmd(sd), 1))); }
+      }
+    } });
+  };
   A['toggle-allday'] = function (x, y, el) {
     var on = el.className.indexOf('on') === -1;
     el.className = 'toggle' + (on ? ' on' : '');

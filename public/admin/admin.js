@@ -30,6 +30,26 @@ function numBox(attrs, v, min, max, step) {
 function dateBtn(id, v) {
   return `<button type="button" class="datef" data-dpf="${id}">${v ? esc(PrismaDate.mdy(v)) : '<span class="ph">mm/dd/yyyy</span>'}<span class="cal">📅</span></button>`;
 }
+// Time boxes follow Settings → Clock (12- or 24-hour).
+const h12 = () => !(DB && DB.settings && DB.settings.timeFormat === '24');
+function timeBtn(id, v, inPair) {
+  return `<button type="button" class="datef timef" data-tpf="${id}"${inPair ? ' data-pair="1"' : ''}>${v ? esc(PrismaDate.time(v, h12())) : '<span class="ph">' + (h12() ? '--:-- --' : '--:--') + '</span>'}<span class="cal">🕒</span></button>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-tpf]');
+  if (!b) return;
+  e.preventDefault();
+  const inp = document.getElementById(b.dataset.tpf);
+  if (!inp) return;
+  const pair = inp.dataset.t === 'datetime';
+  PrismaDate.openTime(pair ? inp.value.slice(11, 16) : inp.value, { h12: h12(), onPick: v => {
+    inp.value = pair ? (inp.value.slice(0, 10) || ymd(new Date())) + 'T' + v : v;
+    b.innerHTML = esc(PrismaDate.time(v, h12())) + '<span class="cal">🕒</span>';
+    if (pair) { const db = document.querySelector(`[data-dpf="${inp.id}"]`); if (db && db.querySelector('.ph')) db.innerHTML = esc(PrismaDate.mdy(inp.value.slice(0, 10))) + '<span class="cal">📅</span>'; }
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  } });
+});
 // Date boxes: tap to pick; keeps the hidden YYYY-MM-DD (or date + time) value up to date.
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-dpf]');
@@ -41,24 +61,14 @@ document.addEventListener('click', e => {
   PrismaDate.open(inp.value.slice(0, 10), { weekStart: (DB && DB.settings && DB.settings.weekStart) || 0, clear: !isDT, onPick: v => {
     if (isDT) {
       if (!v) return;
-      const t = (document.querySelector(`[data-dtt="${inp.id}"]`) || {}).value || '09:00';
-      inp.value = v + 'T' + t;
+      inp.value = v + 'T' + (inp.value.slice(11, 16) || '09:00');
+      const tb = document.querySelector(`[data-tpf="${inp.id}"]`);
+      if (tb && tb.querySelector('.ph')) tb.innerHTML = esc(PrismaDate.time(inp.value.slice(11, 16), h12())) + '<span class="cal">🕒</span>';
     } else inp.value = v;
     b.innerHTML = v ? esc(PrismaDate.mdy(v)) + '<span class="cal">📅</span>' : '<span class="ph">mm/dd/yyyy</span><span class="cal">📅</span>';
     inp.dispatchEvent(new Event('input', { bubbles: true }));
     inp.dispatchEvent(new Event('change', { bubbles: true }));
   } });
-});
-document.addEventListener('input', e => {
-  const id = e.target.dataset && e.target.dataset.dtt;
-  if (!id) return;
-  const inp = document.getElementById(id);
-  if (!inp) return;
-  const d = inp.value.slice(0, 10) || ymd(new Date());
-  inp.value = e.target.value ? d + 'T' + e.target.value : '';
-  if (!inp.value.slice(0, 10)) return;
-  const b = document.querySelector(`[data-dpf="${id}"]`);
-  if (b && b.querySelector('.ph')) b.innerHTML = esc(PrismaDate.mdy(d)) + '<span class="cal">📅</span>';
 });
 function parseNum(s) { const t = String(s ?? '').trim().replace(',', '.'); if (t === '' || t === '-' || t === '.') return null; const n = Number(t); return isFinite(n) ? n : null; }
 function nbClamp(el, n) {
@@ -210,7 +220,7 @@ function setPath(o, p, v) {
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const dtLocal = ms => { const d = new Date(ms); return `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const fmtDT = ms => new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmtDT = ms => { const d = new Date(ms); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + PrismaDate.time(`${pad(d.getHours())}:${pad(d.getMinutes())}`, h12()); };
 
 /* Field definitions: { k: 'path.to.key', l: 'Label', t: type, ... }
    types: text, emoji, color, number, date, datetime, time, select, checkbox, textarea, weekdays, members, url, password */
@@ -241,8 +251,10 @@ function fieldHtml(f, obj) {
     case 'datetime': {
       const dv = v ? dtLocal(v) : '';
       input = `<div class="row dt-pair"><input type="hidden" id="${id}" data-k="${f.k}" data-t="datetime" value="${dv}">${dateBtn(id, dv.slice(0, 10))}` +
-        `<input type="time" data-dtt="${id}" value="${dv.slice(11, 16)}" style="width:auto"></div>`; break;
+        `${timeBtn(id, dv.slice(11, 16), true)}</div>`; break;
     }
+    case 'time':
+      input = `<input type="hidden" id="${id}" data-k="${f.k}" data-t="text" value="${esc(v || '')}">${timeBtn(id, v)}`; break;
     case 'weekdays':
       input = `<div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" data-k="${f.k}" data-t="weekdays" value="${i}" ${(v || []).includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>`; break;
     case 'members':
@@ -979,7 +991,7 @@ async function sleepClock(c) {
   const k = v.clock || {}, mine = new Date(), pad = n => String(n).padStart(2, '0');
   const myHM = pad(mine.getHours()) + ':' + pad(mine.getMinutes());
   const myTZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
-  const fmt = hm => { if (!hm) return ''; const [h, m] = hm.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+  const fmt = hm => hm ? PrismaDate.time(hm, h12()) : '';
   const mins = hm => { const [h, m] = (hm || '0:0').split(':').map(Number); return h * 60 + m; };
   const off = Math.abs(mins(k.time) - mins(myHM)) % 1440;
   const mismatch = Math.min(off, 1440 - off) > 2;

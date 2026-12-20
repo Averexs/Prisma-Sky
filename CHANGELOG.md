@@ -4,6 +4,13 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.27.0 — 2026-12-20
+
+### Changed
+- **Times follow Settings → Clock everywhere.** A browser's own time box shows 12- or 24-hour time the way the device's language says, so New event could show 24-hour time even with the 12-hour clock chosen. Prisma Sky now uses its own time picker: tap a time, pick the hour (with AM/PM on the 12-hour clock) and the minutes, then tap **Done**.
+  - Dashboard: the start and end times in New event and Edit event. Changing the start keeps the event's length, and moves the end to the next day when it passes midnight.
+  - Admin: event start and end times, Sleep, and Evening dimming. Times in admin lists follow the setting too.
+
 ## 1.26.0 — 2026-12-20
 
 ### Changed
