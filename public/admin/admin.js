@@ -27,6 +27,39 @@ function numBox(attrs, v, min, max, step) {
     `<input type="text" inputmode="decimal" autocomplete="off" ${attrs} value="${esc(v ?? '')}" data-min="${min ?? ''}" data-max="${max ?? ''}" data-step="${step && step !== 'any' ? step : 1}">` +
     `<button type="button" class="nb-btn" data-nb="1" aria-label="More" tabindex="-1">+</button></span>`;
 }
+function dateBtn(id, v) {
+  return `<button type="button" class="datef" data-dpf="${id}">${v ? esc(PrismaDate.mdy(v)) : '<span class="ph">mm/dd/yyyy</span>'}<span class="cal">📅</span></button>`;
+}
+// Date boxes: tap to pick; keeps the hidden YYYY-MM-DD (or date + time) value up to date.
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-dpf]');
+  if (!b) return;
+  e.preventDefault();
+  const inp = document.getElementById(b.dataset.dpf);
+  if (!inp) return;
+  const isDT = inp.dataset.t === 'datetime';
+  PrismaDate.open(inp.value.slice(0, 10), { weekStart: (DB && DB.settings && DB.settings.weekStart) || 0, clear: !isDT, onPick: v => {
+    if (isDT) {
+      if (!v) return;
+      const t = (document.querySelector(`[data-dtt="${inp.id}"]`) || {}).value || '09:00';
+      inp.value = v + 'T' + t;
+    } else inp.value = v;
+    b.innerHTML = v ? esc(PrismaDate.mdy(v)) + '<span class="cal">📅</span>' : '<span class="ph">mm/dd/yyyy</span><span class="cal">📅</span>';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  } });
+});
+document.addEventListener('input', e => {
+  const id = e.target.dataset && e.target.dataset.dtt;
+  if (!id) return;
+  const inp = document.getElementById(id);
+  if (!inp) return;
+  const d = inp.value.slice(0, 10) || ymd(new Date());
+  inp.value = e.target.value ? d + 'T' + e.target.value : '';
+  if (!inp.value.slice(0, 10)) return;
+  const b = document.querySelector(`[data-dpf="${id}"]`);
+  if (b && b.querySelector('.ph')) b.innerHTML = esc(PrismaDate.mdy(d)) + '<span class="cal">📅</span>';
+});
 function parseNum(s) { const t = String(s ?? '').trim().replace(',', '.'); if (t === '' || t === '-' || t === '.') return null; const n = Number(t); return isFinite(n) ? n : null; }
 function nbClamp(el, n) {
   const min = el.dataset.min === '' ? -Infinity : Number(el.dataset.min), max = el.dataset.max === '' ? Infinity : Number(el.dataset.max);
@@ -201,7 +234,15 @@ function fieldHtml(f, obj) {
     case 'textarea': input = `<textarea id="${id}" data-k="${f.k}" data-t="text" placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea>`; break;
     case 'color': input = `<div class="row"><input type="color" id="${id}" data-k="${f.k}" data-t="text" value="${esc(v || '#5b7cfa')}"><input type="text" value="${esc(v || '')}" data-mirror="${id}" style="width:110px"></div>`; break;
     case 'number': input = numBox(`id="${id}" data-k="${f.k}" data-t="number"`, v, f.min, f.max, f.step); break;
-    case 'datetime': input = `<input type="datetime-local" id="${id}" data-k="${f.k}" data-t="datetime" value="${v ? dtLocal(v) : ''}">`; break;
+    // Dates always show as mm/dd/yyyy (the browser's own date box follows the
+    // device's language); the picker is /shared/datepick.js.
+    case 'date':
+      input = `<input type="hidden" id="${id}" data-k="${f.k}" data-t="text" value="${esc(v || '')}">${dateBtn(id, v)}`; break;
+    case 'datetime': {
+      const dv = v ? dtLocal(v) : '';
+      input = `<div class="row dt-pair"><input type="hidden" id="${id}" data-k="${f.k}" data-t="datetime" value="${dv}">${dateBtn(id, dv.slice(0, 10))}` +
+        `<input type="time" data-dtt="${id}" value="${dv.slice(11, 16)}" style="width:auto"></div>`; break;
+    }
     case 'weekdays':
       input = `<div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" data-k="${f.k}" data-t="weekdays" value="${i}" ${(v || []).includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>`; break;
     case 'members':
@@ -401,7 +442,7 @@ const COLS = {
       { k: 'notes', l: 'Notes', t: 'textarea' }
     ],
     sort: (a, b) => (a.start || Date.parse(a.startDate)) - (b.start || Date.parse(b.startDate)),
-    cols: [['When', e => e.allDay ? esc(e.startDate + (e.endDate && e.endDate !== e.startDate ? ' → ' + e.endDate : '')) : esc(fmtDT(e.start))], ['Title', e => esc(e.title)],
+    cols: [['When', e => e.allDay ? esc(mdy(e.startDate) + (e.endDate && e.endDate !== e.startDate ? ' → ' + mdy(e.endDate) : '')) : esc(fmtDT(e.start))], ['Title', e => esc(e.title)],
       ['Repeat', e => e.repeat && e.repeat !== 'none' ? `<span class="tag">${esc(e.repeat)}</span>` : ''], ['Who', e => (e.memberIds || []).map(id => avatar(memberById(id))).join('')]],
     newDefaults: () => { const s = new Date(); s.setMinutes(0, 0, 0); s.setHours(s.getHours() + 1); return { allDay: false, start: s.getTime(), end: s.getTime() + 3600000, startDate: ymd(s), endDate: ymd(s), repeat: 'none', memberIds: [] }; }
   },
@@ -453,7 +494,7 @@ const COLS = {
     title: 'Countdowns', icon: '⏳', single: 'countdown',
     fields: [{ k: 'title', l: 'Title' }, { k: 'date', l: 'Date', t: 'date' }, { k: 'icon', l: 'Icon', t: 'emoji', def: '🎉' }],
     sort: (a, b) => a.date < b.date ? -1 : 1,
-    cols: [['', c => esc(c.icon)], ['Title', c => esc(c.title)], ['Date', c => esc(c.date)], ['Days left', c => Math.round((new Date(c.date + 'T00:00') - new Date(ymd(new Date()) + 'T00:00')) / 864e5)]]
+    cols: [['', c => esc(c.icon)], ['Title', c => esc(c.title)], ['Date', c => esc(mdy(c.date))], ['Days left', c => Math.round((new Date(c.date + 'T00:00') - new Date(ymd(new Date()) + 'T00:00')) / 864e5)]]
   },
   notes: {
     title: 'Message Board', icon: '💬', single: 'message',
@@ -1336,7 +1377,7 @@ let rsPoll = null;
 function wireRecipeSage(c) {
   const box = $('#rs-body', c);
   if (!box) return;
-  const when = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString(); };
+  const when = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : mdy(ymd(new Date(t))); };
   const draw = st => {
     if (!document.body.contains(box)) return;
     const busy = st.running;

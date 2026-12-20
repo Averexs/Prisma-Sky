@@ -4,6 +4,14 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.26.0 — 2026-12-20
+
+### Changed
+- **Dates always show as mm/dd/yyyy.** A browser's own date box shows dates the way the device's language says (a Raspberry Pi set to English (UK) shows 20/12/2026). Prisma Sky now uses its own date picker everywhere instead: tap a date to pick from a calendar, tap the month to jump to another year, or tap **Today**.
+  - Dashboard: the start and end dates in New event and Edit event. Moving the start past the end moves the end along with it.
+  - Admin: every date field (events, repeat until, chores, meals, countdowns), and the date part of event start and end times.
+  - Admin lists show dates as mm/dd/yyyy too.
+
 ## 1.25.0 — 2026-12-20
 
 ### Added

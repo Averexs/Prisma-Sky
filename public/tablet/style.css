@@ -434,6 +434,10 @@ body.phone .pv-close { line-height: 3rem; font-size: 1.3rem; margin-top: 0; }
   color: var(--text); outline: none; -webkit-appearance: none; min-height: 2.8rem;
 }
 .fld textarea { min-height: 5rem; resize: none; }
+/* Date box (mm/dd/yyyy); tapping it opens the date picker */
+.fld .datef { display: block; width: 100%; font-size: 1.05rem; padding: 0.65rem 0.8rem; border-radius: 0.8rem; background: var(--surface2);
+  color: var(--text); min-height: 2.8rem; line-height: 1.5rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+.fld .datef:after { content: '📅'; float: right; opacity: 0.6; }
 .fld-row { display: flex; }
 .fld-row .fld { flex: 1; margin-right: 0.6rem; }
 .fld-row .fld:last-child { margin-right: 0; }

@@ -1312,6 +1312,17 @@
     S.modal.ev = e;
   }
 
+  // A date box that always shows mm/dd/yyyy (the browser's own date box follows
+  // the device's language). The value stays YYYY-MM-DD in a hidden input.
+  function dateField(id, v) {
+    return '<input type="hidden" id="' + id + '" value="' + esc(v || '') + '">' +
+      '<span class="datef" id="' + id + '-show" data-a="date-pick" data-x="' + id + '">' + (window.PrismaDate ? PrismaDate.mdy(v) : v) + '</span>';
+  }
+  function setDateField(id, v) {
+    var inp = $(id), show = $(id + '-show');
+    if (inp) inp.value = v;
+    if (show) show.innerHTML = window.PrismaDate ? PrismaDate.mdy(v) : v;
+  }
   function eventForm(e, ds) {
     var allDay = e ? e.allDay : false;
     var sDate, sTime, eDate, eTime;
@@ -1327,9 +1338,9 @@
     var rep = e ? (e.repeat || 'none') : 'none';
     var body = '<div class="fld"><label>Title</label><input type="text" id="f-title" value="' + esc(e ? e.title : '') + '" placeholder="Soccer practice"></div>' +
       '<div class="fld"><label>All day &nbsp;<span class="toggle' + (allDay ? ' on' : '') + '" id="f-allday" data-a="toggle-allday"></span></label></div>' +
-      '<div class="fld-row"><div class="fld"><label>Starts</label><input type="date" id="f-sdate" value="' + sDate + '"></div>' +
+      '<div class="fld-row"><div class="fld"><label>Starts</label>' + dateField('f-sdate', sDate) + '</div>' +
       '<div class="fld js-time-f' + (allDay ? ' hidden' : '') + '"><label>&nbsp;</label><input type="time" id="f-stime" value="' + sTime + '"></div></div>' +
-      '<div class="fld-row"><div class="fld"><label>Ends</label><input type="date" id="f-edate" value="' + eDate + '"></div>' +
+      '<div class="fld-row"><div class="fld"><label>Ends</label>' + dateField('f-edate', eDate) + '</div>' +
       '<div class="fld js-time-f' + (allDay ? ' hidden' : '') + '"><label>&nbsp;</label><input type="time" id="f-etime" value="' + eTime + '"></div></div>' +
       '<div class="fld"><label>Who</label>' + memberPicks('ev-m', e ? e.memberIds : [], true) + '</div>' +
       '<div class="fld"><label>Repeat</label><select id="f-repeat">' + map([['none', 'Does not repeat'], ['daily', 'Every day'], ['weekly', 'Every week'], ['biweekly', 'Every 2 weeks'], ['monthly', 'Every month'], ['yearly', 'Every year']], function (o) {
@@ -2006,6 +2017,19 @@
     } else del('all');
   };
   A['ev-del-scope'] = function (x) { S.modal.del(x); };
+  A['date-pick'] = function (id) {
+    var inp = $(id);
+    if (!inp || !window.PrismaDate) return;
+    var ae = document.activeElement; if (ae && ae.blur && ae !== document.body) ae.blur();
+    PrismaDate.open(inp.value, { weekStart: settings().weekStart || 0, onPick: function (v) {
+      if (!v) return;
+      setDateField(id, v);
+      // Moving the start past the end moves the end along with it.
+      if (id === 'f-sdate' && $('f-edate') && $('f-edate').value < v) setDateField('f-edate', v);
+      if (id === 'f-edate' && $('f-sdate') && $('f-sdate').value > v) setDateField('f-sdate', v);
+    } });
+  };
+
   A['toggle-allday'] = function (x, y, el) {
     var on = el.className.indexOf('on') === -1;
     el.className = 'toggle' + (on ? ' on' : '');

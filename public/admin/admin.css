@@ -322,3 +322,11 @@ input.bad { border-color: var(--danger, #d33) !important; box-shadow: 0 0 0 3px 
 .pt-keys .btn { min-width: 48px; min-height: 40px; font-family: ui-monospace, Menlo, monospace; }
 .pt-term { height: calc(100vh - 250px - var(--osk-h, 0px)); min-height: 220px; background: #111318; border-radius: 10px; padding: 6px; overflow: hidden; }
 .pt-term .xterm { height: 100%; }
+
+/* Date boxes (mm/dd/yyyy); tapping opens the date picker */
+.datef { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); width: 100%;
+  text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 38px; font-variant-numeric: tabular-nums; }
+.datef .ph { color: var(--muted); }
+.datef .cal { opacity: .6; margin-left: 8px; }
+.dt-pair { flex-wrap: nowrap; }
+.dt-pair .datef { flex: 1; }
