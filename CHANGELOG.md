@@ -4,6 +4,14 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.25.0 — 2026-12-20
+
+### Added
+- **Admin sign-out after 1 hour without use.** The admin pages sign out by themselves after an hour with no tap or keypress, so guests can't wander into them. Your sign-in stays alive while you're using the page. You can change the time under **Settings → Admin sign-out**, from 15 minutes up to 30 days.
+  - It also ends on the server: an old sign-in stops working even if the page isn't open.
+  - Sign-ins from earlier versions (which lasted 30 days) end with this update, so you'll be asked to sign in once.
+  - An open Pi terminal closes when the admin page signs out.
+
 ## 1.24.1 — 2026-12-18
 
 ### Fixed

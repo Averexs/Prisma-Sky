@@ -127,6 +127,42 @@ $('#login-form').addEventListener('submit', async e => {
 });
 $('#logout').addEventListener('click', async () => { await api('POST', '/api/admin/logout'); location.reload(); });
 
+// Sign out by itself after a stretch without a tap or keypress (Settings →
+// Admin sign-out; 1 hour by default), so a guest can't wander into an admin
+// page someone left open. While you're using the page, the sign-in is kept alive.
+const idle = { ms: 0, last: Date.now(), ping: 0, timer: null };
+function idleStart(minutes) {
+  idle.ms = minutes > 0 ? minutes * 60000 : 0;
+  idle.last = Date.now(); idle.ping = Date.now();
+  clearInterval(idle.timer);
+  if (idle.ms) idle.timer = setInterval(idleCheck, 15000);
+}
+function idleCheck() {
+  if (!idle.ms || $('#shell').classList.contains('hidden')) return;
+  if (Date.now() - idle.last < idle.ms) return;
+  clearInterval(idle.timer); idle.timer = null;
+  try { closeTerminal(); } catch (e) {}
+  document.querySelectorAll('.dlg-bg').forEach(d => d.remove());
+  fetch('/api/admin/logout', { method: 'POST' }).catch(() => {}).then(() => {
+    const m = idle.ms / 60000;
+    $('#login-err').textContent = 'Signed out after ' + (m % 60 ? m + ' minutes' : (m / 60) + (m === 60 ? ' hour' : ' hours')) + ' without use.';
+    $('#login-pw').value = '';
+    showLogin();
+  });
+}
+function idleTouch() {
+  if (!idle.ms || $('#shell').classList.contains('hidden')) return;
+  idleCheck();
+  if (!idle.timer) return;
+  idle.last = Date.now();
+  // Tell the server you're still here, at most every 5 minutes.
+  if (Date.now() - idle.ping > 5 * 60000) { idle.ping = Date.now(); fetch('/api/admin/keepalive', { method: 'POST' }).catch(() => {}); }
+}
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'input'].forEach(t => document.addEventListener(t, idleTouch, { capture: true, passive: true }));
+// Timers pause while a tablet sleeps or the tab is hidden; check when it comes back.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) idleCheck(); });
+window.addEventListener('focus', idleCheck);
+
 // ---------------------------------------------------------------- helpers
 const memberOpts = (blank = 'Everyone') => [['', blank]].concat((DB.members || []).map(m => [m.id, `${m.avatar || ''} ${m.name}`]));
 const memberById = id => DB.members.find(m => m.id === id);
@@ -861,6 +897,7 @@ SECTIONS.settings = c => {
     { k: 'weekStart', l: 'Week starts on', t: 'select', num: true, o: [[0, 'Sunday'], [1, 'Monday'], [6, 'Saturday']] },
     { k: 'defaultCalendarView', l: 'Default calendar view', t: 'select', o: [['day', 'Day (columns per person)'], ['week', 'Week'], ['month', 'Month'], ['schedule', 'List']] },
     { k: 'calendarRefreshMinutes', l: 'Calendar sync interval (minutes)', t: 'number', min: 1, max: 1440 },
+    { k: 'adminTimeoutMinutes', l: 'Admin sign-out', t: 'select', num: true, o: [[15, 'After 15 minutes without use'], [30, 'After 30 minutes without use'], [60, 'After 1 hour without use'], [240, 'After 4 hours without use'], [1440, 'After 1 day without use'], [43200, 'After 30 days without use']], hint: 'The admin pages sign out by themselves after this long without a tap or keypress, so guests can’t get in. Works when an admin password is set.' },
     { k: 'parentPin', l: 'Parent PIN', t: 'password', hint: 'Optional, digits only. Required on the tablet to redeem rewards and delete events/messages.' },
     { k: 'mealSlotsText', l: 'Meal slots (comma separated)', wide: true },
     { k: 'keyboard', l: 'On-screen keyboard', t: 'select', o: [['auto', 'Automatic: touchscreens without a keyboard (e.g. a Raspberry Pi)'], ['on', 'Always show'], ['off', 'Never show']], hint: 'iPads and phones use their own keyboard. To change this on one screen only, add ?keyboard=on or ?keyboard=off to its address.' }
@@ -871,8 +908,10 @@ SECTIONS.settings = c => {
     if (d.parentPin && !/^\d{3,8}$/.test(d.parentPin)) return toast('PIN must be 3–8 digits', true);
     await saveSettings({
       timeFormat: d.timeFormat, weekStart: Number(d.weekStart), defaultCalendarView: d.defaultCalendarView, calendarRefreshMinutes: d.calendarRefreshMinutes || 15,
-      parentPin: d.parentPin, mealSlots: d.mealSlotsText.split(',').map(s => s.trim()).filter(Boolean), keyboard: d.keyboard || 'auto'
+      parentPin: d.parentPin, mealSlots: d.mealSlotsText.split(',').map(s => s.trim()).filter(Boolean), keyboard: d.keyboard || 'auto',
+      adminTimeoutMinutes: Number(d.adminTimeoutMinutes) || 60
     });
+    if (idle.ms) idleStart(Number(d.adminTimeoutMinutes) || 60);
     render();
   };
   // Weather location
@@ -1615,6 +1654,8 @@ async function start() {
   try {
     const s = await api('GET', '/api/admin/session');
     if (!s.loggedIn) return showLogin();
+    $('#login-err').textContent = '';
+    idleStart(s.passwordSet ? s.timeoutMinutes || 60 : 0);
     await reload();
     APP_VERSION = s.version || '';
     if (APP_VERSION) $('#app-ver').textContent = 'Prisma Sky v' + APP_VERSION + ' · What’s new ↗';

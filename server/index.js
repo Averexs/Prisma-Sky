@@ -53,16 +53,36 @@ function parseCookies(req) {
   });
   return out;
 }
-function isAdmin(req) {
-  if (!ADMIN_PASSWORD) return true;
-  const c = parseCookies(req).ps_admin;
-  if (!c) return false;
-  const [exp, sig] = c.split('.');
-  return sig && sig === sign(exp) && Number(exp) > Date.now();
+// Admin sign-ins end after a stretch without use (Settings → Admin sign-out,
+// 1 hour by default). Each admin request moves the end time forward.
+const ADMIN_TIMEOUT_CHOICES = [15, 30, 60, 240, 1440, 43200];
+function adminTimeoutMs() {
+  const m = Number(db().settings.adminTimeoutMinutes);
+  return (ADMIN_TIMEOUT_CHOICES.indexOf(m) >= 0 ? m : 60) * 60000;
 }
+function adminCookie(res) {
+  const ms = adminTimeoutMs(), exp = Date.now() + ms;
+  res.setHeader('Set-Cookie', 'ps_admin=' + exp + '.' + sign(exp) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + Math.round(ms / 1000));
+  return exp;
+}
+function adminExp(req) {
+  const c = parseCookies(req).ps_admin;
+  if (!c) return 0;
+  const [exp, sig] = c.split('.');
+  const n = Number(exp), now = Date.now();
+  if (!sig || !safeEqual(sig, sign(exp)) || !(n > now)) return 0;
+  // A sign-in made under a longer time-out (e.g. the old 30 days) doesn't outlast the current one.
+  if (n - now > adminTimeoutMs() + 60000) return 0;
+  return n;
+}
+function isAdmin(req) { return !ADMIN_PASSWORD || adminExp(req) > 0; }
 function requireAdmin(req, res, next) {
-  if (isAdmin(req)) return next();
-  res.status(401).json({ error: 'Not logged in' });
+  if (!ADMIN_PASSWORD) return next();
+  const exp = adminExp(req);
+  if (!exp) return res.status(401).json({ error: 'Signed out — please sign in again' });
+  // Slide the end time forward at most once a minute.
+  if (exp - Date.now() < adminTimeoutMs() - 60000) adminCookie(res);
+  next();
 }
 function bad(res, msg, code) { res.status(code || 400).json({ error: msg }); }
 function pick(obj, keys) { const o = {}; keys.forEach(k => { if (obj[k] !== undefined) o[k] = obj[k]; }); return o; }
@@ -654,7 +674,12 @@ app.delete('/api/notes/:id', editingAllowed('notes'), (req, res) => {
 });
 
 // ---------- admin ----------
-app.get('/api/admin/session', (req, res) => res.json({ loggedIn: isAdmin(req), passwordSet: !!ADMIN_PASSWORD, version: VERSION }));
+app.get('/api/admin/session', (req, res) => {
+  const loggedIn = isAdmin(req);
+  res.json({ loggedIn, passwordSet: !!ADMIN_PASSWORD, version: VERSION, timeoutMinutes: adminTimeoutMs() / 60000 });
+});
+// The admin page calls this while you're using it, so a long edit doesn't sign you out.
+app.post('/api/admin/keepalive', requireAdmin, (req, res) => res.json({ ok: true, timeoutMinutes: adminTimeoutMs() / 60000 }));
 
 const loginAttempts = {};
 app.post('/api/admin/login', (req, res) => {
@@ -664,9 +689,8 @@ app.post('/api/admin/login', (req, res) => {
   if (a.n >= 10) return bad(res, 'Too many attempts, try again in 15 minutes', 429);
   if (!ADMIN_PASSWORD || safeEqual(req.body.password || '', ADMIN_PASSWORD)) {
     delete loginAttempts[ip];
-    const exp = Date.now() + 30 * 86400000;
-    res.setHeader('Set-Cookie', 'ps_admin=' + exp + '.' + sign(exp) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + 30 * 86400);
-    return res.json({ ok: true });
+    adminCookie(res);
+    return res.json({ ok: true, timeoutMinutes: adminTimeoutMs() / 60000 });
   }
   a.n++; loginAttempts[ip] = a;
   bad(res, 'Wrong password', 401);
@@ -807,6 +831,7 @@ app.put('/api/admin/settings', (req, res) => {
   });
   if (JSON.stringify(d.settings.location) !== prevLoc) weather.invalidate();
   store.touch();
+  if (b.adminTimeoutMinutes !== undefined && ADMIN_PASSWORD) adminCookie(res); // keep this sign-in valid under the new time-out
   res.json(d.settings);
 });
 

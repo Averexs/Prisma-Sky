@@ -8,7 +8,7 @@ import { Aside } from '@astrojs/starlight/components';
 Prisma Sky is designed for your **home network**.
 
 - **The dashboard is open to anyone on your network.** That's what makes a shared family tablet work without logins. It also means anyone on your Wi-Fi can view and change what the dashboard allows.
-- **The admin console is protected** by `ADMIN_PASSWORD`, with a 30-day login cookie and limits on repeated wrong passwords.
+- **The admin console is protected** by `ADMIN_PASSWORD`, with limits on repeated wrong passwords. It signs out by itself after 1 hour without use, so guests can't get into a page someone left open. You can change the time under **Settings → Admin sign-out**, from 15 minutes to 30 days.
 - **The parent PIN** keeps little hands away from rewards, deletions and door locks. It's a convenience lock, not a security barrier.
 
 <Aside type="caution" title="Don't expose it to the internet">
