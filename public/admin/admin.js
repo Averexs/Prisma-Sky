@@ -981,6 +981,7 @@ SECTIONS.appearance = c => {
     { k: 'theme.background', l: 'Background color', t: 'color' },
     { k: 'theme.surface', l: 'Card color', t: 'color' },
     { k: 'theme.text', l: 'Text color', t: 'color' },
+    { k: 'theme.navSide', l: 'Menu side', t: 'select', def: 'left', o: [['left', 'Left'], ['right', 'Right']], hint: 'Which side of the dashboard the menu is on. On a tall (portrait) screen or a phone it stays along the bottom. To change one screen only, add ?menu=left or ?menu=right to its address.' },
     { k: 'theme.navTextOn', l: 'Own color for the menu text', t: 'checkbox', hint: 'The labels in the dashboard’s menu (and its clock). Nothing else changes. The page you’re on keeps the normal text color so it stays readable on its highlight.' },
     { k: 'theme.navText', l: 'Menu text color', t: 'color', def: '#6b7280', show: o => !!(o.theme && o.theme.navTextOn) },
     { k: 'theme.backgroundImage', l: 'Background photo', t: 'select', o: photoOpts },

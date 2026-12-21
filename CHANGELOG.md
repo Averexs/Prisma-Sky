@@ -4,6 +4,11 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.29.0 — 2026-12-21
+
+### Added
+- **Menu side.** Appearance → **Menu side** puts the dashboard's menu on the left or the right. To change one screen only, add `?menu=left` or `?menu=right` to its address. On a tall (portrait) screen or a phone, the menu stays along the bottom.
+
 ## 1.28.0 — 2026-12-20
 
 ### Changed

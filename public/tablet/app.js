@@ -289,6 +289,10 @@
     // Menu text color (Appearance): only the menu's labels and its clock.
     if (t.navTextOn && /^#[0-9a-f]{6}$/i.test(t.navText || '')) root.setProperty('--nav-text', t.navText);
     else root.removeProperty('--nav-text');
+    // Menu on the left or right (Appearance), or per screen with ?menu=left|right.
+    // Portrait screens and phones keep it along the bottom.
+    var side = (/[?&]menu=(left|right)\b/.exec(location.search) || [])[1] || (t.navSide === 'right' ? 'right' : 'left');
+    document.body.className = document.body.className.replace(/\bnav-right\b/g, '') + (side === 'right' ? ' nav-right' : '');
     if (!dark) {
       root.setProperty('--bg', t.background || '#f6f4ef');
       root.setProperty('--surface', t.surface || '#ffffff');

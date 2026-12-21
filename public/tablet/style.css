@@ -877,3 +877,16 @@ img { -webkit-user-drag: none; }
 
 /* night dimming: fades the whole dashboard darker; taps go straight through */
 #nightdim { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; opacity: 0; pointer-events: none; z-index: 400; -webkit-transition: opacity 3s ease; transition: opacity 3s ease; }
+
+/* Menu on the right (Appearance → Menu side): mirror the layout. Portrait
+   screens and phones keep the menu along the bottom. */
+body.nav-right.landscape:not(.phone) #app { flex-direction: row-reverse; }
+body.nav-right.landscape:not(.phone) .ph { padding-left: 1.2rem; padding-right: 0.4rem; }
+body.nav-right.landscape:not(.phone) .cal-bar { padding-left: 1.2rem; padding-right: 0.4rem; }
+body.nav-right.landscape:not(.phone) .cal-wrap,
+body.nav-right.landscape:not(.phone) .meals,
+body.nav-right.landscape:not(.phone) .lists { left: 1rem; right: 0.4rem; }
+body.nav-right.landscape:not(.phone) .board { left: 0.6rem; right: 0.4rem; }
+body.nav-right.landscape:not(.phone) .ph-grid-wrap { padding-left: 0.6rem; padding-right: 0.1rem; }
+body.nav-right.landscape:not(.phone) .rc-detail { padding-left: 1.2rem; padding-right: 0.4rem; }
+body.nav-right.landscape:not(.phone) .rc-top { padding-left: 0; padding-right: 0.4rem; }
