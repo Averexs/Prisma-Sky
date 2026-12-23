@@ -1311,3 +1311,41 @@ body.phone #nav .nav-btn, body.portrait #nav .nav-btn { color: var(--muted); }
 body.phone #nav .nav-btn.on, body.portrait #nav .nav-btn.on { color: var(--text); }
 .pick .ic { width: 1.05rem; height: 1.05rem; margin: 0 0.35rem 0 0; color: var(--icon); }
 .more-row .go .ic, .mr-linked .go .ic { width: 1.1rem; height: 1.1rem; color: var(--muted); }
+
+/* ---------- Meals week: day panels like the calendar ---------- */
+.meals2 { position: absolute; top: 0; left: 0.4rem; right: 1rem; bottom: 1rem; display: -webkit-flex; display: flex; }
+body.portrait .meals2 { left: 1rem; }
+body.nav-right.landscape:not(.phone) .meals2 { left: 1rem; right: 0.4rem; }
+.mcol2 { -webkit-flex: 1; flex: 1; width: 0; margin: 0 0.2rem; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--shadow), inset 0 1px 0 var(--hi); border-radius: var(--radius); overflow: hidden; padding: 0 0.4rem 0.4rem; }
+.mcol2.labs { -webkit-flex: none; flex: none; width: 6.6rem; margin-left: 0; }
+.mcol2.t { background-color: var(--accent-soft); border-color: var(--accent); }
+.mh2 { -webkit-flex: none; flex: none; height: 4.6rem; text-align: center; padding-top: 0.6rem; }
+.mh2 .dn { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.mh2 .dd { display: inline-block; min-width: 2.25rem; height: 2.25rem; line-height: 2.25rem; border-radius: 50%; margin-top: 0.25rem; font-size: 1.3rem; font-weight: 400; letter-spacing: -0.03em; color: var(--text); }
+.mcol2.t .mh2 .dn { color: var(--text); }
+.mcol2.t .mh2 .dd { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.ms2 { -webkit-flex: 1; flex: 1; min-height: 0; position: relative; overflow: hidden; margin-top: 0.4rem; padding: 0.4rem; border-radius: calc(var(--radius) * 0.55);
+  background: var(--surface2); border: 1px solid var(--line); }
+.ms2 .sl { display: none; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.25rem 0.1rem; }
+.ms2.lab { background: none; border-color: transparent; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0 0.3rem 0 0.5rem; }
+.ms2.lab span { font-weight: 600; font-size: 0.95rem; color: var(--text); line-height: 1.25; word-wrap: break-word; min-width: 0; }
+.ms2 .add { color: var(--muted); opacity: 0.45; text-align: center; position: absolute; top: 50%; left: 0; right: 0; margin-top: -0.75rem; }
+.ms2 .add .ic { width: 1.5rem; height: 1.5rem; }
+.ms2 .mi { background: var(--surface-solid); color: var(--text); border-radius: 0.6rem; padding: 0.35rem 0.5rem; font-weight: 500; font-size: 0.9rem; margin-bottom: 0.3rem; word-wrap: break-word; box-shadow: 0 1px 2px rgba(15,23,42,0.08); }
+.ms2 .mi.rec { padding: 0; overflow: hidden; }
+.ms2 .mi.rec .rthumb.sm { display: block; width: 100%; height: 3.2rem; line-height: 3.2rem; font-size: 1.4rem; border-radius: 0; margin: 0; }
+.ms2 .mi.rec span:last-child { display: block; padding: 0.35rem 0.5rem 0.4rem; }
+.mcol2.t .ms2 { border-color: rgba(127,140,160,0.22); }
+body.lite .mcol2 { background-color: var(--surface-solid); box-shadow: none; }
+body.lite .mcol2.t { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* page titles and other text that sits straight on the background */
+.ph h1 { color: var(--on-bg, var(--text)); }
+.ph .sub, .ph .sub * { color: var(--on-bg-muted, var(--muted)); }
+.month .dow div, .sec-h { color: var(--on-bg-muted, var(--muted)); }
+/* today: the accent tint sits on top of the panel instead of replacing it */
+.mcol2.t, .week .col.t { background-color: var(--surface); background-image: linear-gradient(var(--accent-soft), var(--accent-soft)); }
+body.lite .mcol2.t, body.lite .week .col.t { background-color: var(--surface-solid); }
+.mcol2.t .ms2 { background-color: var(--surface2); }
+.cal-bar .title { color: var(--on-bg, var(--text)); }

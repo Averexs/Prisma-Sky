@@ -82,6 +82,8 @@
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
   function rgba(hex, a) { var c = hexRgb(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  function relLum(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+  function contrast(a, b) { var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
   function ink(hex) { var c = hexRgb(hex); return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 165 ? '#1d1d29' : '#ffffff'; }
   // Icons (Phosphor, one color): ic('name') for the app's own icons,
   // uic(value) for icons people picked (emoji from before 2.0 show as the closest icon).
@@ -326,6 +328,11 @@
     var accent = own && hexOk(L.accent) ? L.accent : P[dark ? 'dark' : 'light'];
     var bg = own && hexOk(L.background) ? L.background : M.bg;
     var text = own && hexOk(L.text) ? L.text : M.text;
+    // Text that sits straight on the background (page titles) gets whichever of
+    // the text color or white reads better against it.
+    var onBg = contrast(hexRgb(bg), hexRgb(text)) >= contrast(hexRgb(bg), [255, 255, 255]) ? text : '#ffffff';
+    root.setProperty('--on-bg', onBg);
+    root.setProperty('--on-bg-muted', onBg === '#ffffff' ? 'rgba(255,255,255,0.78)' : rgba(text, 0.68));
     var glass = L.glass == null ? 0.7 : Math.max(0, Math.min(1, Number(L.glass)));
     var pc = own && hexOk(L.panel) ? hexRgb(L.panel) : M.panel;
     var alpha = dark ? 1 - glass * 0.72 : 1 - glass * 0.45;
@@ -1352,24 +1359,26 @@
     }
     var h = header('Meals', range, shop +
       '<span class="btn icon" data-a="meal-week" data-x="-1" aria-label="Week before">' + ic('caret-left') + '</span><span class="btn" data-a="meal-week" data-x="0">This week</span><span class="btn icon" data-a="meal-week" data-x="1" aria-label="Next week">' + ic('caret-right') + '</span>');
-    h += '<div class="pc"><div class="meals"><div class="mrow hd"><div class="lab"></div>';
-    for (var i = 0; i < 7; i++) {
-      var d = addDays(ws, i);
-      h += '<div class="dh' + (ymd(d) === ts ? ' t' : '') + '"><div class="dn">' + DAYS[d.getDay()] + '</div><div class="dd">' + d.getDate() + '</div></div>';
-    }
+    // Seven day panels like the calendar's week: day and date on top, then a box
+    // per meal. Today is tinted with its date in a filled circle. The meal
+    // names sit in their own panel on the left, so no text is on the background.
+    var slots = settings().mealSlots;
+    h += '<div class="pc"><div class="meals2">';
+    h += '<div class="mcol2 labs"><div class="mh2"></div>';
+    each(slots, function (slot) { h += '<div class="ms2 lab"><span>' + esc(slot) + '</span></div>'; });
     h += '</div>';
-    each(settings().mealSlots, function (slot) {
-      h += '<div class="mrow"><div class="lab">' + esc(slot) + '</div>';
-      for (var i = 0; i < 7; i++) {
-        var ds = ymd(addDays(ws, i));
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(ws, i), ds = ymd(d), isT = ds === ts;
+      h += '<div class="mcol2' + (isT ? ' t' : '') + '"><div class="mh2"><div class="dn">' + (isT ? 'Today' : DAYS[d.getDay()]) + '</div><div class="dd">' + d.getDate() + '</div></div>';
+      each(slots, function (slot) {
         var ms = filter(S.data.meals, function (m) { return m.date === ds && m.slot === slot; });
-        h += '<div class="mc' + (ds === ts ? ' t' : '') + '" data-a="meal-open" data-x="' + ds + '" data-y="' + esc(slot) + '">';
+        h += '<div class="ms2' + (ms.length ? '' : ' empty-slot') + '" data-a="meal-open" data-x="' + ds + '" data-y="' + esc(slot) + '"><div class="sl">' + esc(slot) + '</div>';
         each(ms, function (m) { h += mealItem(m); });
         if (!ms.length) h += '<div class="add">' + ic('plus') + '</div>';
         h += '</div>';
-      }
+      });
       h += '</div>';
-    });
+    }
     return h + '</div></div>';
   };
 

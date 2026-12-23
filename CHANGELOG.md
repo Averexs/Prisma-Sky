@@ -4,6 +4,16 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.13 — 2026-12-23 (test version, `redesign` branch)
+
+### Changed
+- **The Meals week is laid out like the calendar's week:** seven day panels with the day and date at the top and a box for each meal, plus a panel on the left naming the meals. Nothing sits straight on the background any more, so every label is readable whatever background you pick.
+- **Today stands out on the Meals page** the same way as on the calendar: its panel is tinted with your accent, it says "Today", and its date is in a filled circle.
+- **Page titles** (and the calendar's date range) pick dark or white text, whichever reads better against your background.
+
+### Fixed
+- Today's column on the calendar's week view lost its panel (you could see the background through it). The tint now sits on top of the panel.
+
 ## 2.0.0-beta.12 — 2026-12-23 (test version, `redesign` branch)
 
 ### Fixed
