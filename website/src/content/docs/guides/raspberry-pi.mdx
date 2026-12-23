@@ -29,7 +29,7 @@ Prisma Sky scales to the screen automatically, so a 1080p monitor gets the same 
    curl -fsSL https://raw.githubusercontent.com/Averexs/prisma-sky/main/extras/raspberry-pi-kiosk/install.sh | sudo bash -s -- --url http://192.168.1.20:8080/
    ```
 
-   This points FullPageOS at your dashboard and installs the display helper that switches the screen off at night.
+   This points FullPageOS at your dashboard, installs the display helper that switches the screen off at night, and turns off the browser's autofill and password prompts so they don't pop up over the dashboard. If you set up the Pi before version 1.30.1, run it again to get the autofill change.
 
 3. **Restart the Pi** with `sudo reboot`. It boots into the dashboard.
 

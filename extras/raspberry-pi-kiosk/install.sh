@@ -59,7 +59,7 @@ done
 if [ "$UNINSTALL" = 1 ]; then
   systemctl disable --now prisma-sky-display.service prisma-sky-nocursor.service prisma-sky-terminal.service 2>/dev/null || true
   rm -f "$UNIT" "$BIN" "$CONF" "$CUNIT" "$TUNIT" "$TBIN" "$TCONF"; systemctl daemon-reload
-  for d in $POLICY_DIRS; do rm -f "$d/prisma-sky-terminal.json"; done
+  for d in $POLICY_DIRS; do rm -f "$d/prisma-sky-terminal.json" "$d/prisma-sky-kiosk.json"; done
   say "Display helper removed."
   exit 0
 fi
@@ -216,6 +216,15 @@ TUNITEOF
   done
   say "Pi terminal ready: Admin → 🖥️ Pi terminal, on this Pi's screen (run with --no-terminal to remove it)."
 fi
+
+# 5b. A wall screen shouldn't offer to fill in forms: no autofill suggestions,
+#     saved addresses or cards, and no offers to save passwords.
+for d in $POLICY_DIRS; do
+  case "$d" in /etc/opt/chrome/*) [ -d /etc/opt/chrome ] || command -v google-chrome >/dev/null 2>&1 || continue ;; esac
+  mkdir -p "$d"
+  printf '{\n  "AutofillAddressEnabled": false,\n  "AutofillCreditCardEnabled": false,\n  "PasswordManagerEnabled": false,\n  "SearchSuggestEnabled": false\n}\n' > "$d/prisma-sky-kiosk.json"
+done
+say "Turned off Chromium's autofill and password prompts."
 
 # 6. Use the same time zone as the Prisma Sky server (FullPageOS often starts on UTC)
 STZ=$(curl -fsS --max-time 8 "$SERVER/api/display" 2>/dev/null | sed -n 's/.*"tz":"\([^"]*\)".*/\1/p')

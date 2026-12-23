@@ -4,6 +4,12 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.30.1 — 2026-12-23
+
+### Fixed
+- **The browser no longer offers to fill in dashboard forms.** Text boxes on the dashboard (event titles, chores, lists, recipes and the rest) tell the browser not to suggest things you've typed before.
+- **The Raspberry Pi kiosk installer turns off Chromium's autofill**, saved addresses and cards, and password prompts, so they can't pop up over the dashboard. Run the installer again on a Pi you've already set up.
+
 ## 1.30.0 — 2026-12-23
 
 A new look for the dashboard and the admin console. Your data carries over as it is. If you go back to 1.29, the one difference is that icons you pick in the new icon picker show as text there (such as `ph:bed`) until you pick an emoji again.

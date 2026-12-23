@@ -1590,7 +1590,7 @@
   // A date box that always shows mm/dd/yyyy (the browser's own date box follows
   // the device's language). The value stays YYYY-MM-DD in a hidden input.
   function dateField(id, v) {
-    return '<input type="hidden" id="' + id + '" value="' + esc(v || '') + '">' +
+    return '<input autocomplete="off" type="hidden" id="' + id + '" value="' + esc(v || '') + '">' +
       '<span class="datef" id="' + id + '-show" data-a="date-pick" data-x="' + id + '">' + dateText(v) + '</span>';
   }
   // A time box in the dashboard's clock format (Settings → Clock: 12- or 24-hour).
@@ -1599,7 +1599,7 @@
   function dateText(v) { return '<span>' + esc(window.PrismaDate ? PrismaDate.mdy(v) : v) + '</span>' + ic('calendar-blank', 'fi'); }
   function timeText(v) { return '<span>' + esc(window.PrismaDate ? PrismaDate.time(v, !is24()) : v) + '</span>' + ic('clock', 'fi'); }
   function timeField(id, v) {
-    return '<input type="hidden" id="' + id + '" value="' + esc(v || '') + '">' +
+    return '<input autocomplete="off" type="hidden" id="' + id + '" value="' + esc(v || '') + '">' +
       '<span class="datef timef" id="' + id + '-show" data-a="time-pick" data-x="' + id + '">' + timeText(v) + '</span>';
   }
   function setTimeField(id, v) {
@@ -1625,7 +1625,7 @@
       sDate = ds || todayStr(); eDate = sDate; sTime = pad(hr) + ':00'; eTime = pad(hr + 1) + ':00';
     }
     var rep = e ? (e.repeat || 'none') : 'none';
-    var body = '<div class="fld"><label>Title</label><input type="text" id="f-title" value="' + esc(e ? e.title : '') + '" placeholder="Soccer practice"></div>' +
+    var body = '<div class="fld"><label>Title</label><input autocomplete="off" type="text" id="f-title" value="' + esc(e ? e.title : '') + '" placeholder="Soccer practice"></div>' +
       '<div class="fld"><label>All day &nbsp;<span class="toggle' + (allDay ? ' on' : '') + '" id="f-allday" data-a="toggle-allday"></span></label></div>' +
       '<div class="fld-row"><div class="fld"><label>Starts</label>' + dateField('f-sdate', sDate) + '</div>' +
       '<div class="fld js-time-f' + (allDay ? ' hidden' : '') + '"><label>&nbsp;</label>' + timeField('f-stime', sTime) + '</div></div>' +
@@ -1635,8 +1635,8 @@
       '<div class="fld"><label>Repeat</label><select id="f-repeat">' + map([['none', 'Does not repeat'], ['daily', 'Every day'], ['weekly', 'Every week'], ['biweekly', 'Every 2 weeks'], ['monthly', 'Every month'], ['yearly', 'Every year']], function (o) {
         return '<option value="' + o[0] + '"' + (rep === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('') + '</select></div>' +
-      '<div class="fld"><label>Location</label><input type="text" id="f-loc" value="' + esc(e ? e.location : '') + '"></div>' +
-      '<div class="fld"><label>Notes</label><textarea id="f-notes">' + esc(e ? e.notes : '') + '</textarea></div>';
+      '<div class="fld"><label>Location</label><input autocomplete="off" type="text" id="f-loc" value="' + esc(e ? e.location : '') + '"></div>' +
+      '<div class="fld"><label>Notes</label><textarea autocomplete="off" id="f-notes">' + esc(e ? e.notes : '') + '</textarea></div>';
     openModal({
       title: e ? 'Edit event' : 'New event', body: body,
       buttons: [{ label: 'Cancel', a: 'modal-close' }, { label: 'Save', a: 'ev-save', cls: 'primary' }]
@@ -1681,7 +1681,7 @@
       body += '<div class="fld"><label>Already planned</label>' + map(existing, function (x) { return '<span class="pick plain" data-a="meal-edit" data-x="' + x.id + '">' + esc(x.title) + ic('pencil-simple') + '</span>'; }).join('') + '</div>';
     }
     if (rec) body += '<div class="mr-linked" data-a="meal-open-recipe" data-x="' + rec.id + '">' + recipeThumb(rec) + '<span class="t">' + esc(rec.title) + '<small>Tap to open the recipe</small></span><span class="go">' + ic('caret-right') + '</span></div>';
-    body += '<div class="fld"><label>' + esc((m ? m.slot : slot) + ' · ' + fmtDateShort(parseYmd(m ? m.date : ds))) + '</label><input type="text" id="f-meal" value="' + esc(m ? m.title : '') + '" placeholder="Type a meal, or pick a recipe below"></div>';
+    body += '<div class="fld"><label>' + esc((m ? m.slot : slot) + ' · ' + fmtDateShort(parseYmd(m ? m.date : ds))) + '</label><input autocomplete="off" type="text" id="f-meal" value="' + esc(m ? m.title : '') + '" placeholder="Type a meal, or pick a recipe below"></div>';
     if (recipes.length) {
       body += '<div class="fld"><label>Pick from your recipes</label>' + (recipes.length > 6 ? '<input type="search" id="f-mrq" placeholder="Search recipes" autocomplete="off" style="margin-bottom:.5rem">' : '') + '<div class="mr-list">';
       each(recipes, function (r) {
@@ -1692,7 +1692,7 @@
     } else if (canEditRecipes()) {
       body += '<div class="hint" style="margin-bottom:.8rem">Tip: save recipes in the Recipes tab to plan meals with one tap and build shopping lists automatically.</div>';
     }
-    body += '<div class="fld"><label>Notes</label><textarea id="f-mnotes">' + esc(m ? m.notes : '') + '</textarea></div>';
+    body += '<div class="fld"><label>Notes</label><textarea autocomplete="off" id="f-mnotes">' + esc(m ? m.notes : '') + '</textarea></div>';
     var btns = [{ label: 'Cancel', a: 'modal-close' }, { label: m ? 'Save' : 'Add', a: 'meal-save', cls: 'primary' }];
     if (m) btns.unshift({ label: 'Delete', a: 'meal-del', cls: 'danger', left: true });
     openModal({ title: m ? 'Edit meal' : 'Plan a meal', body: body, buttons: btns });
@@ -1900,12 +1900,12 @@
     var body = '<div class="rc-add">' +
       (message ? '<div class="rc-warn" id="rc-add-msg">' + message + '</div>' : '<div class="rc-warn hidden" id="rc-add-msg"></div>') +
       '<div class="fld"><label>Paste a recipe link or the recipe text</label>' +
-      '<textarea id="f-rpaste" rows="5" autocapitalize="off" autocorrect="off" placeholder="https://www.example.com/best-lasagna&#10;&#10;— or paste the recipe itself: title, ingredients and steps">' + esc(prefill || '') + '</textarea></div>' +
+      '<textarea autocomplete="off" id="f-rpaste" rows="5" autocapitalize="off" autocorrect="off" placeholder="https://www.example.com/best-lasagna&#10;&#10;— or paste the recipe itself: title, ingredients and steps">' + esc(prefill || '') + '</textarea></div>' +
       '<div class="rc-busy hidden" id="rc-busy"><span class="spin"></span><span id="rc-busy-t">Opening the recipe page…</span></div>' +
       '<div class="rc-add-alt"><span class="link" data-a="rc-manual">' + ic('pencil-simple-line') + 'Type it in myself</span>' +
       '<span class="link muted-link" data-a="rc-help">Save from my browser' + ic('caret-right') + '</span></div>' +
       '<label class="rc-file-import">' + ic('folder-open') + 'Import recipes from another app<small>RecipeSage, Tandoor or any JSON-LD export file</small>' +
-      '<input type="file" id="f-rimport" accept=".json,.jsonld,.txt,.html,.htm,application/json,application/ld+json"></label></div>';
+      '<input autocomplete="off" type="file" id="f-rimport" accept=".json,.jsonld,.txt,.html,.htm,application/json,application/ld+json"></label></div>';
     openModal({ title: 'Add a recipe', body: body, buttons: [{ label: 'Cancel', a: 'modal-close' }, { label: 'Add recipe', a: 'rc-import', cls: 'primary', x: '' }],
       mount: function () { var fi = $('f-rimport'); if (fi) fi.onchange = function () { var f = fi.files && fi.files[0]; fi.value = ''; if (f) previewRecipeFile(f); }; } });
     S.modal.sticky = true;
@@ -1936,7 +1936,7 @@
     }).join('') + (d.count > d.titles.length ? '<div class="fi-row more">…and ' + (d.count - d.titles.length) + ' more</div>' : '');
     var body = '<p class="fi-sum"><b>' + d.count + ' recipe' + (d.count === 1 ? '' : 's') + '</b> found in ' + esc(d.fileName || 'the file') +
       (d.duplicates ? ' · ' + d.duplicates + ' you already have' : '') + (d.withPhotos ? ' · ' + d.withPhotos + ' with photos' : '') + '</p>' +
-      (d.duplicates ? '<label class="fi-dup"><input type="checkbox" id="f-fidup"> Also import the ones I already have</label>' : '') +
+      (d.duplicates ? '<label class="fi-dup"><input autocomplete="off" type="checkbox" id="f-fidup"> Also import the ones I already have</label>' : '') +
       '<div class="fi-list">' + list + '</div>';
     openModal({ title: 'Import recipes', body: body, buttons: [{ label: 'Cancel', a: 'modal-close' },
       { label: fresh ? 'Import ' + fresh + ' recipe' + (fresh === 1 ? '' : 's') : 'Import', a: 'rc-file-commit', cls: 'primary', x: d.token }] });
@@ -1990,19 +1990,19 @@
     else if (isNew && r.fromText) hint = 'Check that the ingredients and steps landed in the right boxes, then save.';
     if (isNew && r.archived) hint = 'That website turned Prisma Sky away, so this recipe comes from the Internet Archive’s copy of the page, saved ' + esc(r.archived) + '. Check it matches the current recipe before saving.';
     var body = (hint ? '<div class="rc-warn">' + hint + '</div>' : '') +
-      '<div class="fld"><label>Recipe name</label><input type="text" id="f-rtitle" value="' + esc(r.title || '') + '" placeholder="Chicken tikka masala"></div>' +
-      '<div class="fld-row"><div class="fld"><label>Icon</label><input type="hidden" id="f-ricon" value="' + esc(r.icon || '') + '"><span class="emo-choose" id="f-ricon-prev" data-a="emo-open" data-x="f-ricon">' +
+      '<div class="fld"><label>Recipe name</label><input autocomplete="off" type="text" id="f-rtitle" value="' + esc(r.title || '') + '" placeholder="Chicken tikka masala"></div>' +
+      '<div class="fld-row"><div class="fld"><label>Icon</label><input autocomplete="off" type="hidden" id="f-ricon" value="' + esc(r.icon || '') + '"><span class="emo-choose" id="f-ricon-prev" data-a="emo-open" data-x="f-ricon">' +
       iconChoice(r.icon) + '</span></div>' +
       '<div class="fld"><label>Photo</label><div class="rc-photo">' + (img ? '<span class="rthumb" id="f-rimg" style="background-image:url(' + esc(img) + ')"></span>' : '<span class="rthumb emoji" id="f-rimg">' + ic('camera') + '</span>') +
-      '<label class="btn small rc-file">' + (img ? 'Change' : 'Add photo') + '<input type="file" id="f-rfile" accept="image/*"></label></div></div></div>' +
-      '<div class="fld-row"><div class="fld"><label>Servings</label><input type="number" id="f-rserv" min="1" value="' + esc(r.servings || '') + '"></div>' +
-      '<div class="fld"><label>Prep (min)</label><input type="number" id="f-rprep" min="0" value="' + esc(r.prepTime || '') + '"></div>' +
-      '<div class="fld"><label>Cook (min)</label><input type="number" id="f-rcook" min="0" value="' + esc(r.cookTime || '') + '"></div></div>' +
-      '<div class="fld"><label>Ingredients — one per line</label><textarea id="f-ring" rows="8" placeholder="2 cups flour&#10;1 tsp salt">' + esc((r.ingredients || []).join('\n')) + '</textarea></div>' +
-      '<div class="fld"><label>Steps — one per line (start a line with ## for a section)</label><textarea id="f-rsteps" rows="8" placeholder="Preheat oven to 375°F.&#10;Mix the dry ingredients.">' + esc((r.steps || []).join('\n')) + '</textarea></div>' +
-      '<div class="fld"><label>Notes</label><textarea id="f-rnotes">' + esc(r.notes || '') + '</textarea></div>' +
-      '<div class="fld-row"><div class="fld"><label>Tags (comma separated)</label><input type="text" id="f-rtags" value="' + esc((r.tags || []).join(', ')) + '" placeholder="dinner, chicken, quick"></div>' +
-      '<div class="fld"><label>Source link</label><input type="url" id="f-rurl2" value="' + esc(r.url || '') + '" autocapitalize="off"></div></div>';
+      '<label class="btn small rc-file">' + (img ? 'Change' : 'Add photo') + '<input autocomplete="off" type="file" id="f-rfile" accept="image/*"></label></div></div></div>' +
+      '<div class="fld-row"><div class="fld"><label>Servings</label><input autocomplete="off" type="number" id="f-rserv" min="1" value="' + esc(r.servings || '') + '"></div>' +
+      '<div class="fld"><label>Prep (min)</label><input autocomplete="off" type="number" id="f-rprep" min="0" value="' + esc(r.prepTime || '') + '"></div>' +
+      '<div class="fld"><label>Cook (min)</label><input autocomplete="off" type="number" id="f-rcook" min="0" value="' + esc(r.cookTime || '') + '"></div></div>' +
+      '<div class="fld"><label>Ingredients — one per line</label><textarea autocomplete="off" id="f-ring" rows="8" placeholder="2 cups flour&#10;1 tsp salt">' + esc((r.ingredients || []).join('\n')) + '</textarea></div>' +
+      '<div class="fld"><label>Steps — one per line (start a line with ## for a section)</label><textarea autocomplete="off" id="f-rsteps" rows="8" placeholder="Preheat oven to 375°F.&#10;Mix the dry ingredients.">' + esc((r.steps || []).join('\n')) + '</textarea></div>' +
+      '<div class="fld"><label>Notes</label><textarea autocomplete="off" id="f-rnotes">' + esc(r.notes || '') + '</textarea></div>' +
+      '<div class="fld-row"><div class="fld"><label>Tags (comma separated)</label><input autocomplete="off" type="text" id="f-rtags" value="' + esc((r.tags || []).join(', ')) + '" placeholder="dinner, chicken, quick"></div>' +
+      '<div class="fld"><label>Source link</label><input autocomplete="off" type="url" id="f-rurl2" value="' + esc(r.url || '') + '" autocapitalize="off"></div></div>';
     var btns = [{ label: 'Cancel', a: 'modal-close' }, { label: 'Save recipe', a: 'rc-save', cls: 'primary' }];
     openModal({ title: isNew ? 'New recipe' : 'Edit recipe', body: body, buttons: btns, wide: true });
     S.modal.sticky = true;
@@ -2107,7 +2107,7 @@
   }
   A['rc-copy-bm'] = function () {
     if (copyText(bookmarkletCode())) toast('Copied — now paste it into the bookmark’s address');
-    else openModal({ title: 'Copy this code', body: '<p>Select all of this and copy it:</p><textarea class="bm-code" readonly>' + esc(bookmarkletCode()) + '</textarea>', buttons: [{ label: 'Done', a: 'modal-close', cls: 'primary' }] });
+    else openModal({ title: 'Copy this code', body: '<p>Select all of this and copy it:</p><textarea autocomplete="off" class="bm-code" readonly>' + esc(bookmarkletCode()) + '</textarea>', buttons: [{ label: 'Done', a: 'modal-close', cls: 'primary' }] });
   };
   A['rc-help'] = function () { browserImportHelp(''); };
   var lastImport = { key: '', at: 0 };
@@ -2374,8 +2374,8 @@
     render();
   };
   A['chore-new'] = function (memberId) {
-    var body = '<div class="fld"><label>Chore</label><input type="text" id="f-ct" placeholder="Unload dishwasher"></div>' +
-      '<div class="fld-row"><div class="fld"><label>Icon</label><input type="hidden" id="f-ci" value=""><span class="emo-choose" id="f-ci-prev" data-a="emo-open" data-x="f-ci">' + iconChoice('') + '</span></div><div class="fld"><label>Stars</label><input type="number" id="f-cs" value="1" min="0" max="100"></div></div>' +
+    var body = '<div class="fld"><label>Chore</label><input autocomplete="off" type="text" id="f-ct" placeholder="Unload dishwasher"></div>' +
+      '<div class="fld-row"><div class="fld"><label>Icon</label><input autocomplete="off" type="hidden" id="f-ci" value=""><span class="emo-choose" id="f-ci-prev" data-a="emo-open" data-x="f-ci">' + iconChoice('') + '</span></div><div class="fld"><label>Stars</label><input autocomplete="off" type="number" id="f-cs" value="1" min="0" max="100"></div></div>' +
       '<div class="fld"><label>For</label>' + memberPicks('ch-m', [memberId], false) + '</div>' +
       '<div class="fld"><label>How often</label><span class="pick plain on" data-a="pick-one" data-g="ch-r" data-v="once">Just ' + (S.choreDate && S.choreDate !== todayStr() ? 'that day' : 'today') + '</span><span class="pick plain" data-a="pick-one" data-g="ch-r" data-v="daily">Every day</span><span class="pick plain" data-a="pick-one" data-g="ch-r" data-v="weekly">Every ' + DAYS_LONG[parseYmd(S.choreDate || todayStr()).getDay()] + '</span></div>';
     openModal({ title: 'New chore', body: body, buttons: [{ label: 'Cancel', a: 'modal-close' }, { label: 'Add', a: 'chore-save', cls: 'primary' }] });
@@ -2452,7 +2452,7 @@
   A['list-clear'] = function (lid) { act('POST', '/api/lists/' + lid + '/clear-done', null, 'Cleared'); };
 
   A['note-new'] = function () {
-    var body = '<div class="fld"><label>Message</label><textarea id="f-note" placeholder="Leave a note for the family…"></textarea></div><div class="fld"><label>From</label>' + memberPicks('n-m', [], false) + '</div>';
+    var body = '<div class="fld"><label>Message</label><textarea autocomplete="off" id="f-note" placeholder="Leave a note for the family…"></textarea></div><div class="fld"><label>From</label>' + memberPicks('n-m', [], false) + '</div>';
     openModal({ title: 'New message', body: body, buttons: [{ label: 'Cancel', a: 'modal-close' }, { label: 'Post', a: 'note-save', cls: 'primary' }] });
   };
   A['note-save'] = function () {
@@ -3294,7 +3294,7 @@
   // ---- detail sheet
   function haRange(id, act, label, v) {
     return '<div class="ha-rng"><div class="ha-rl"><span>' + label + '</span><b id="ha-rv-' + act + '">' + Math.round(v) + '%</b></div>' +
-      '<input type="range" min="0" max="100" step="1" value="' + Math.round(v) + '" data-ha-act="' + act + '" data-ha-e="' + esc(id) + '"></div>';
+      '<input autocomplete="off" type="range" min="0" max="100" step="1" value="' + Math.round(v) + '" data-ha-act="' + act + '" data-ha-e="' + esc(id) + '"></div>';
   }
   // Home Assistant–style dimmer: a tall bar you drag up and down
   function haDimmer(id, act, v, color) {
