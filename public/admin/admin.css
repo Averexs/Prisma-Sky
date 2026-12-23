@@ -564,3 +564,4 @@ h1 .eic.eic-l { display: none; }
 .eic { line-height: 1; vertical-align: -0.16em; }
 .eic svg.ic { display: block; }
 #menu-btn svg.ic { width: 24px; height: 24px; }
+.brand img { width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 6px 14px -8px rgba(0,0,0,0.5); }

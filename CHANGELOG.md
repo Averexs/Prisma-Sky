@@ -4,6 +4,14 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.2 — 2026-12-22 (test version, `redesign` branch)
+
+### Fixed
+- **Recipe cards** showed code under the title instead of the recipe's details. They now show the time and servings, or the website the recipe came from (for example cookingclassy.com).
+
+### Changed
+- **The Prisma Sky logo is back** at the top of the dashboard's menu and the admin sidebar, in place of the plain ring.
+
 ## 2.0.0-beta.1 — 2026-12-22 (test version, `redesign` branch)
 
 A new look for the dashboard and the admin pages. Published only as `ghcr.io/averexs/prisma-sky:redesign`; `:latest` stays on 1.29. You can switch back to `:latest` at any time. Your data stays as it is, with one exception: an icon you pick in the new icon picker is saved as an icon name (such as `ph:bed`), which the older version shows as text until you pick an emoji there again.

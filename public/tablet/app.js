@@ -504,7 +504,7 @@
       $('nav').innerHTML = h;
       return;
     }
-    h += '<div class="nav-logo" aria-hidden="true"><i></i></div>';
+    h += '<div class="nav-logo" aria-hidden="true"><img src="/icons/icon-192.png?v=2" alt=""></div>';
     each(tabs, function (t) { h += navBtn(t); });
     h += '<div class="nav-spacer"></div>' + (extra ? settingsBtn() : '') + '<div class="nav-clock js-time-s"></div>';
     $('nav').innerHTML = h;
@@ -1438,6 +1438,8 @@
       '<span class="datef" id="' + id + '-show" data-a="date-pick" data-x="' + id + '">' + dateText(v) + '</span>';
   }
   // A time box in the dashboard's clock format (Settings → Clock: 12- or 24-hour).
+  // "https://www.allrecipes.com/recipe/…" → "allrecipes.com"
+  function srcHost(u) { var m = /^[a-z]+:\/\/(?:www\.)?([^\/?#]+)/i.exec(String(u || '')); return m ? m[1] : String(u || ''); }
   function dateText(v) { return '<span>' + esc(window.PrismaDate ? PrismaDate.mdy(v) : v) + '</span>' + ic('calendar-blank', 'fi'); }
   function timeText(v) { return '<span>' + esc(window.PrismaDate ? PrismaDate.time(v, !is24()) : v) + '</span>' + ic('clock', 'fi'); }
   function timeField(id, v) {
@@ -1659,11 +1661,12 @@
     list.sort(function (a, b) { return (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0) || (a.title < b.title ? -1 : 1); });
     each(list, function (r) {
       var meta = [];
-      if (r.totalTime) meta.push(ic('timer') + fmtMins(r.totalTime));
-      if (r.servings) meta.push(ic('users') + r.servings);
+      if (r.totalTime) meta.push(ic('timer') + esc(fmtMins(r.totalTime)));
+      if (r.servings) meta.push(ic('users') + esc(r.servings));
+      if (!meta.length && r.source) meta.push(ic('link') + esc(srcHost(r.source)));
       h += '<div class="rc-card" data-a="rc-open" data-x="' + r.id + '">' + recipeThumb(r, 'big') +
         (r.favorite ? '<span class="rc-fav">' + ic('heart', 'on') + '</span>' : '') +
-        '<div class="rc-t">' + esc(r.title) + '</div><div class="rc-m">' + esc(meta.join('  ·  ') || r.source || '') + '</div></div>';
+        '<div class="rc-t">' + esc(r.title) + '</div><div class="rc-m">' + meta.join('<i class="sep"></i>') + '</div></div>';
     });
     if (!list.length) {
       h = '<div class="rc-empty"><div>' + ic('book-open-text') + '</div>' + ((S.data.recipes || []).length ? 'No recipes match.' :
