@@ -1309,3 +1309,5 @@ body.phone .widget.auto .w-clock { padding: 1.1rem 1.2rem; }
    "Own color for the menu text" applies to the side menu. */
 body.phone #nav .nav-btn, body.portrait #nav .nav-btn { color: var(--muted); }
 body.phone #nav .nav-btn.on, body.portrait #nav .nav-btn.on { color: var(--text); }
+.pick .ic { width: 1.05rem; height: 1.05rem; margin: 0 0.35rem 0 0; color: var(--icon); }
+.more-row .go .ic, .mr-linked .go .ic { width: 1.1rem; height: 1.1rem; color: var(--muted); }

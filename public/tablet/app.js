@@ -336,7 +336,7 @@
     root.setProperty('--bg', bg);
     root.setProperty('--text', text);
     root.setProperty('--muted', hexOk(L.text) ? rgba(text, 0.62) : M.muted);
-    root.setProperty('--icon', hexOk(L.text) ? rgba(text, 0.78) : M.icon);
+    root.setProperty('--icon', own && hexOk(L.text) ? rgba(text, 0.78) : M.icon);
     root.setProperty('--surface', 'rgba(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ',' + alpha.toFixed(3) + ')');
     root.setProperty('--surface-solid', hexOk(L.panel) ? L.panel : M.solid);
     root.setProperty('--surface2', M.s2);
@@ -1466,8 +1466,8 @@
       '<div class="pv-img" id="pv-img" data-a="pv-toggle"></div><div class="pv-img pv-full" id="pv-full" data-a="pv-toggle"></div>' +
       '<div class="pv-ui"><div class="pv-top"><span class="pv-btn pv-close" data-a="pv-close" aria-label="Back to all photos">' + ic('x') + '</span>' +
       '<span class="pv-count" id="pv-count"></span></div>' +
-      '<span class="pv-btn pv-prev" data-a="pv-step" data-x="-1" aria-label="Previous photo">‹</span>' +
-      '<span class="pv-btn pv-next" data-a="pv-step" data-x="1" aria-label="Next photo">›</span>' +
+      '<span class="pv-btn pv-prev" data-a="pv-step" data-x="-1" aria-label="Previous photo">' + ic('caret-left') + '</span>' +
+      '<span class="pv-btn pv-next" data-a="pv-step" data-x="1" aria-label="Next photo">' + ic('caret-right') + '</span>' +
       '<div class="pv-cap" id="pv-cap"></div></div></div>';
     var pv = $('pv'), sx = 0, sy = 0;
     pv.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, false);
@@ -1671,7 +1671,7 @@
     if (existing.length) {
       body += '<div class="fld"><label>Already planned</label>' + map(existing, function (x) { return '<span class="pick plain" data-a="meal-edit" data-x="' + x.id + '">' + esc(x.title) + ic('pencil-simple') + '</span>'; }).join('') + '</div>';
     }
-    if (rec) body += '<div class="mr-linked" data-a="meal-open-recipe" data-x="' + rec.id + '">' + recipeThumb(rec) + '<span class="t">' + esc(rec.title) + '<small>Tap to open the recipe</small></span><span class="go">›</span></div>';
+    if (rec) body += '<div class="mr-linked" data-a="meal-open-recipe" data-x="' + rec.id + '">' + recipeThumb(rec) + '<span class="t">' + esc(rec.title) + '<small>Tap to open the recipe</small></span><span class="go">' + ic('caret-right') + '</span></div>';
     body += '<div class="fld"><label>' + esc((m ? m.slot : slot) + ' · ' + fmtDateShort(parseYmd(m ? m.date : ds))) + '</label><input type="text" id="f-meal" value="' + esc(m ? m.title : '') + '" placeholder="Type a meal, or pick a recipe below"></div>';
     if (recipes.length) {
       body += '<div class="fld"><label>Pick from your recipes</label>' + (recipes.length > 6 ? '<input type="search" id="f-mrq" placeholder="Search recipes" autocomplete="off" style="margin-bottom:.5rem">' : '') + '<div class="mr-list">';
@@ -1826,10 +1826,10 @@
     var r = RC.cache[id];
     if (!r) {
       loadRecipe(id, function () { requestRender(); });
-      return header('Recipe', '', '<span class="btn" data-a="rc-back">‹ Recipes</span>') + '<div class="pc"><div class="empty" style="padding:2rem">Loading…</div></div>';
+      return header('Recipe', '', '<span class="btn" data-a="rc-back">' + ic('caret-left') + 'Recipes</span>') + '<div class="pc"><div class="empty" style="padding:2rem">Loading…</div></div>';
     }
     var k = recipeFactor(r);
-    var tools = '<span class="btn" data-a="rc-back">‹ Recipes</span>';
+    var tools = '<span class="btn" data-a="rc-back">' + ic('caret-left') + 'Recipes</span>';
     var fav = '<span class="btn icon' + (r.favorite ? ' fav-on' : '') + '" data-a="rc-fav" data-x="' + r.id + '" aria-label="Favorite">' + ic('heart', r.favorite ? 'on' : '') + '</span>';
     var actions = (settings().tabletEditing.meals !== false ? '<span class="btn" data-a="rc-plan" data-x="' + r.id + '">' + ic('calendar-plus') + 'Plan meal</span>' : '') +
       (settings().tabletEditing.lists !== false && r.ingredients.length ? '<span class="btn" data-a="rc-tolist" data-x="' + r.id + '">' + ic('shopping-cart') + 'Add to list</span>' : '') +
@@ -1894,7 +1894,7 @@
       '<textarea id="f-rpaste" rows="5" autocapitalize="off" autocorrect="off" placeholder="https://www.example.com/best-lasagna&#10;&#10;— or paste the recipe itself: title, ingredients and steps">' + esc(prefill || '') + '</textarea></div>' +
       '<div class="rc-busy hidden" id="rc-busy"><span class="spin"></span><span id="rc-busy-t">Opening the recipe page…</span></div>' +
       '<div class="rc-add-alt"><span class="link" data-a="rc-manual">' + ic('pencil-simple-line') + 'Type it in myself</span>' +
-      '<span class="link muted-link" data-a="rc-help">Save from my browser ›</span></div>' +
+      '<span class="link muted-link" data-a="rc-help">Save from my browser' + ic('caret-right') + '</span></div>' +
       '<label class="rc-file-import">' + ic('folder-open') + 'Import recipes from another app<small>RecipeSage, Tandoor or any JSON-LD export file</small>' +
       '<input type="file" id="f-rimport" accept=".json,.jsonld,.txt,.html,.htm,application/json,application/ld+json"></label></div>';
     openModal({ title: 'Add a recipe', body: body, buttons: [{ label: 'Cancel', a: 'modal-close' }, { label: 'Add recipe', a: 'rc-import', cls: 'primary', x: '' }],
@@ -2056,7 +2056,7 @@
     var lists = S.data.lists; if (!lists.length) { toast('Create a list first'); return; }
     var groc = find(lists, function (l) { return /grocer|shop/i.test(l.name); }) || lists[0];
     var body = '<div class="fld"><label>Add to</label>' + map(lists, function (l) {
-      return '<span class="pick plain' + (l === groc ? ' on' : '') + '" data-a="pick-one" data-g="rl-l" data-v="' + l.id + '">' + esc((l.icon || '') + ' ' + l.name) + '</span>';
+      return '<span class="pick plain' + (l === groc ? ' on' : '') + '" data-a="pick-one" data-g="rl-l" data-v="' + l.id + '">' + uic(l.icon, '', 'list-checks') + esc(l.name) + '</span>';
     }).join('') + '</div><div class="fld"><label>Ingredients (tap to skip ones you have)</label>' +
       map(filter(r.ingredients, function (x) { return x.indexOf('## ') !== 0; }), function (x) {
         return '<span class="pick plain on rl-ing" data-a="pick" data-g="rl-i" data-v="' + esc(x) + '">' + esc(x) + '</span>';
@@ -2216,7 +2216,7 @@
     if (!planned.length) { toast('Plan some meals from recipes first'); return; }
     openModal({ title: 'Shop for this week', body: '<p>Add the ingredients for the ' + planned.length + ' recipe meal' + (planned.length === 1 ? '' : 's') + ' planned ' +
       MON3[ws.getMonth()] + ' ' + ws.getDate() + '–' + addDays(ws, 6).getDate() + '. Items already on the list are skipped.</p><div class="fld"><label>Add to</label>' +
-      map(lists, function (l) { return '<span class="pick plain' + (l === groc ? ' on' : '') + '" data-a="pick-one" data-g="ms-l" data-v="' + l.id + '">' + esc((l.icon || '') + ' ' + l.name) + '</span>'; }).join('') + '</div>',
+      map(lists, function (l) { return '<span class="pick plain' + (l === groc ? ' on' : '') + '" data-a="pick-one" data-g="ms-l" data-v="' + l.id + '">' + uic(l.icon, '', 'list-checks') + esc(l.name) + '</span>'; }).join('') + '</div>',
       buttons: [{ label: 'Cancel', a: 'modal-close' }, { label: 'Add ingredients', a: 'meal-shop-go', cls: 'primary' }] });
   };
   A['meal-shop-go'] = function () {
@@ -2254,7 +2254,7 @@
 
   A['nav-more'] = function () {
     var more = navTabs().slice(4), body = '<div class="more-list">';
-    each(more, function (t) { body += '<div class="more-row' + (S.page === t.id ? ' on' : '') + '" data-a="more-go" data-x="' + t.id + '"><span class="ni">' + esc(t.icon) + '</span><span>' + esc(t.label) + '</span><span class="go">›</span></div>'; });
+    each(more, function (t) { body += '<div class="more-row' + (S.page === t.id ? ' on' : '') + '" data-a="more-go" data-x="' + t.id + '"><span class="ni">' + tabIcon(t) + '</span><span>' + esc(t.label) + '</span><span class="go">' + ic('caret-right') + '</span></div>'; });
     if (showSettingsBtn()) body += '<div class="more-row" data-a="open-admin"><span class="ni">' + ic('gear-six') + '</span><span>Settings</span><span class="go">' + ic('caret-right') + '</span></div>';
     openModal({ title: 'More', body: body + '</div>' });
   };

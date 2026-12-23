@@ -4,6 +4,14 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.12 — 2026-12-23 (test version, `redesign` branch)
+
+### Fixed
+- **The More sheet on phones showed the old emoji.** It now shows the same icons as the menu bar.
+- **The list pickers** (sending a recipe's or the meal plan's ingredients to a list) showed the old emoji, or the icon's name for icons picked in the new picker. They now show the list's icon.
+- The last few "‹" and "›" arrows (photo viewer, recipe back button, linked recipe) are now icons.
+- Icons followed the custom text color even with "Your own colors" turned off.
+
 ## 2.0.0-beta.11 — 2026-12-23 (test version, `redesign` branch)
 
 ### Fixed
