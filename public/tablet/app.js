@@ -991,6 +991,9 @@
       if (el.getAttribute('data-fit') === 'off') { setScale(el, mult); return; }
       var box = el.parentNode, bw = box.clientWidth, bh = box.clientHeight;
       if (!bw || !bh) return;
+      // start from the normal layout, so the size is always measured (and remembered) the same way
+      var card0 = el.firstChild;
+      if (card0 && card0.classList) card0.classList.remove('wx-wide');
       var key = el.getAttribute('data-wid') + '|' + bw + 'x' + bh + '|' + el.innerHTML.length + '|' + r + '|' + mult;
       var hit = fitCache[key];
       if (hit) { if (hit.wide && el.firstChild && el.firstChild.classList) el.firstChild.classList.add('wx-wide'); setScale(el, hit.k); return; }
@@ -1010,7 +1013,6 @@
       if (lo > hi) lo = hi;
       k = biggestFit(el, lo, hi, bh);
       // weather can also lay out with the forecast beside today: keep whichever is bigger
-      var card0 = el.firstChild;
       if (type === 'weather' && card0 && card0.classList && bw > bh * 1.6) {
         card0.classList.add('wx-wide');
         var kw = biggestFit(el, lo, hi, bh);

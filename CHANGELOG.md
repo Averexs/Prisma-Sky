@@ -4,6 +4,11 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.7 — 2026-12-22 (test version, `redesign` branch)
+
+### Fixed
+- **A wide weather widget kept switching between its two layouts** with auto-size on, and was cut off half the time. It now settles on the side-by-side layout and stays there.
+
 ## 2.0.0-beta.6 — 2026-12-22 (test version, `redesign` branch)
 
 ### Fixed
