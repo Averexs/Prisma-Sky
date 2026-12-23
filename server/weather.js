@@ -47,7 +47,7 @@ async function getWeather() {
       windUnits: units === 'celsius' ? 'km/h' : 'mph',
       current: Object.assign({
         temp: Math.round(cur.temperature_2m), feels: Math.round(cur.apparent_temperature),
-        humidity: cur.relative_humidity_2m, wind: Math.round(cur.wind_speed_10m), code: cur.weather_code
+        humidity: cur.relative_humidity_2m, wind: Math.round(cur.wind_speed_10m), code: cur.weather_code, isDay: cur.is_day
       }, describe(cur.weather_code, cur.is_day)),
       daily: (j.daily && j.daily.time || []).map((d, i) => Object.assign({
         date: d,

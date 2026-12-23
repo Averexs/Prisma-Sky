@@ -537,18 +537,115 @@
       (hello ? '<div class="greet" style="font-size:' + Math.round(sub * 0.85) + 'px">' + esc(hello) + '</div>' : '') + '</div>';
   };
 
+
+  // ---- weather pictures
+  // Colourful, drawn for this design (the rest of the icons stay one colour).
+  // Built from a few parts on a 64×64 grid: sun, moon, light and dark clouds,
+  // rain, snow, lightning and fog. The colour gradients are defined once on
+  // the page and shared by every picture.
+  var WX_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+    '<linearGradient id="wxg-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd66b"/><stop offset="1" stop-color="#ff9a2e"/></linearGradient>' +
+    '<linearGradient id="wxg-moon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#f2c96b"/></linearGradient>' +
+    '<linearGradient id="wxg-cloud" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="48"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d3dbe7"/></linearGradient>' +
+    '<linearGradient id="wxg-cloudl" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="48"><stop offset="0" stop-color="#f7f9fc"/><stop offset="1" stop-color="#aebbcd"/></linearGradient>' +
+    '<linearGradient id="wxg-dark" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="48"><stop offset="0" stop-color="#c3cbd8"/><stop offset="1" stop-color="#7d889b"/></linearGradient>' +
+    '<linearGradient id="wxg-bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ffab1f"/></linearGradient>' +
+    '</defs></svg>';
+  function wxDefs() {
+    if (document.getElementById('wx-defs')) return;
+    var d = document.createElement('div'); d.id = 'wx-defs'; d.innerHTML = WX_DEFS;
+    (document.body || document.documentElement).appendChild(d);
+  }
+  function wxSun(x, y, r) {
+    var rays = '', i, a, c, sn, r1 = r * 1.45, r2 = r * 1.85;
+    for (i = 0; i < 8; i++) {
+      a = i * Math.PI / 4; c = Math.cos(a); sn = Math.sin(a);
+      rays += '<line x1="' + (x + c * r1).toFixed(1) + '" y1="' + (y + sn * r1).toFixed(1) + '" x2="' + (x + c * r2).toFixed(1) + '" y2="' + (y + sn * r2).toFixed(1) + '"/>';
+    }
+    return '<g stroke="#ffb72e" stroke-width="' + (r * 0.3).toFixed(1) + '" stroke-linecap="round">' + rays + '</g><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#wxg-sun)"/>';
+  }
+  // crescent opening to the right: the outer edge, then a second arc back
+  function wxMoon(x, y, r) {
+    var px = (x + r * 0.342).toFixed(1), t = (y - r * 0.94).toFixed(1), b = (y + r * 0.94).toFixed(1);
+    return '<path fill="url(#wxg-moon)" d="M' + px + ' ' + t + 'A' + r + ' ' + r + ' 0 1 0 ' + px + ' ' + b + 'A' + r + ' ' + r + ' 0 0 1 ' + px + ' ' + t + 'z"/>';
+  }
+  // a cloud: three puffs on a flat base; dx/dy move it, sc sizes it
+  function wxCloud(dark, dx, dy, sc) {
+    return '<g transform="translate(' + (dx || 0) + ' ' + (dy || 0) + ') scale(' + (sc || 1) + ')" fill="' + (dark ? 'url(#wxg-dark)' : 'url(#wxg-cloud)') + '">' +
+      '<circle cx="23" cy="36" r="10"/><circle cx="34" cy="29" r="13"/><circle cx="45" cy="37" r="9"/><rect x="13" y="35" width="41" height="11" rx="5.5"/></g>';
+  }
+  function wxRain(n, heavy) {
+    var h = '<g stroke="#4da3ff" stroke-width="' + (heavy ? 3.2 : 2.6) + '" stroke-linecap="round">', xs = n === 2 ? [27, 39] : [22, 32, 42], i;
+    for (i = 0; i < xs.length; i++) h += '<line x1="' + xs[i] + '" y1="' + (47 + (i % 2) * 2) + '" x2="' + (xs[i] - 3) + '" y2="' + (55 + (i % 2) * 2) + '"/>';
+    return h + '</g>';
+  }
+  function wxSnow() {
+    var h = '', xs = [22, 32, 42], i;
+    for (i = 0; i < 3; i++) h += '<circle cx="' + xs[i] + '" cy="' + (50 + (i % 2) * 4) + '" r="2.8" fill="#ffffff" stroke="#8fc3ff" stroke-width="1.4"/>';
+    return h;
+  }
+  function wxBolt() { return '<path fill="url(#wxg-bolt)" d="M35 39 26 52h7l-4 10 12-15h-7l4-8z"/>'; }
+  function wxFog() {
+    return '<g stroke="#a9b4c4" stroke-width="3" stroke-linecap="round"><line x1="14" y1="48" x2="46" y2="48"/><line x1="20" y1="55" x2="52" y2="55"/></g>';
+  }
+  // Which picture for an Open-Meteo weather code.
+  function wxKind(code) {
+    code = Number(code);
+    if (code === 0) return 'clear';
+    if (code === 1) return 'mostly';
+    if (code === 2) return 'partly';
+    if (code === 3) return 'cloudy';
+    if (code === 45 || code === 48) return 'fog';
+    if (code >= 51 && code <= 57) return 'drizzle';
+    if (code === 61 || code === 80) return 'showers';
+    if ((code >= 63 && code <= 67) || code === 81) return 'rain';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+    if (code === 82 || code >= 95) return 'storm';
+    return 'cloudy';
+  }
+  // night swaps the sun for the moon
+  function wxArt(code, night, cls) {
+    wxDefs();
+    var k = wxKind(code), b = '';
+    var lamp = function (x, y, r) { return night ? wxMoon(x, y, r * 1.05) : wxSun(x, y, r); };
+    if (k === 'clear') b = night ? wxMoon(32, 32, 17) : wxSun(32, 32, 13);
+    else if (k === 'mostly') b = lamp(26, 25, 12) + wxCloud(false, 13, 12, 0.72);
+    else if (k === 'partly') b = lamp(24, 22, 11) + wxCloud(false, 3, 5, 0.92);
+    else if (k === 'cloudy') b = wxCloud(true, 12, -5, 0.72) + wxCloud(false, -3, 3);
+    else if (k === 'fog') b = wxCloud(false, 0, -8) + wxFog();
+    else if (k === 'drizzle') b = wxCloud(false, 0, -8) + wxRain(2);
+    else if (k === 'showers') b = lamp(23, 19, 10) + wxCloud(false, 3, -5, 0.95) + wxRain(2);
+    else if (k === 'rain') b = wxCloud(true, 0, -8) + wxRain(3, true);
+    else if (k === 'snow') b = wxCloud(false, 0, -8) + wxSnow();
+    else if (k === 'storm') b = wxCloud(true, 0, -10) + wxRain(2, true) + wxBolt();
+    return '<svg class="wxa' + (cls ? ' ' + cls : '') + '" viewBox="0 0 64 64" aria-hidden="true">' + b + '</svg>';
+  }
+  // the widget's soft background tint follows the weather
+  function wxMood(code, night) {
+    var k = wxKind(code);
+    if (k === 'storm') return 'storm';
+    if (k === 'rain' || k === 'drizzle' || k === 'showers') return 'rain';
+    if (k === 'snow') return 'snow';
+    if (night) return 'night';
+    if (k === 'clear' || k === 'mostly') return 'sun';
+    return 'cloud';
+  }
+  function wxNight(c) { return !!c && (c.isDay === 0 || c.icon === '🌙'); }
+
   W.weather = function (o) {
     var wx = S.weather;
     if (!wx) return '<div class="card w-weather"><div class="empty">Loading weather…</div></div>';
     if (wx.error) return '<div class="card w-weather"><div class="empty">' + esc(wx.error) + '</div></div>';
     var c = wx.current, n = Math.max(0, Math.min(7, o.days == null ? 4 : o.days));
-    var h = '<div class="card w-weather"><div class="wx-now"><span class="ic">' + uic(c.icon, '', 'cloud-sun') + '</span><span class="t">' + c.temp + '°</span>' +
+    var night = wxNight(c);
+    var h = '<div class="card w-weather wx-' + wxMood(c.code, night) + '"><div class="wx-now"><span class="ic">' + wxArt(c.code, night) + '</span><span class="t">' + c.temp + '°</span>' +
       '<div class="d"><b>' + esc(c.label) + '</b>H ' + (wx.daily[0] ? wx.daily[0].max : '') + '° · L ' + (wx.daily[0] ? wx.daily[0].min : '') + '°' +
       (o.showLocation !== false && wx.location ? '<br>' + esc(wx.location) : '') + '</div></div>';
     if (n) {
       h += '<div class="wx-days">';
       each(wx.daily.slice(1, n + 1), function (d) {
-        h += '<div class="day"><span class="dn">' + DAYS[parseYmd(d.date).getDay()] + '</span><span class="ic">' + uic(d.icon, '', 'cloud-sun') + '</span><span class="hl">' + d.max + '°<span class="lo">' + d.min + '°</span></span></div>';
+        h += '<div class="day"><span class="dn">' + DAYS[parseYmd(d.date).getDay()] + '</span><span class="ic">' + wxArt(d.code, false) + '</span><span class="hl">' + d.max + '°<span class="lo">' + d.min + '°</span></span>' +
+          (d.precip >= 20 ? '<span class="pp">' + d.precip + '%</span>' : '') + '</div>';
       });
       h += '</div>';
     }
@@ -2731,7 +2828,7 @@
     each(toArr(document.querySelectorAll('.js-time-s')), function (el) { el.innerHTML = c.t + (c.ap ? ' <span style="font-size:.45em;opacity:.7">' + c.ap + '</span>' : ''); });
     each(toArr(document.querySelectorAll('.js-date')), function (el) { el.innerHTML = fmtDateLong(d); });
     if (S.weather && S.weather.current) {
-      each(toArr(document.querySelectorAll('.js-wx')), function (el) { el.innerHTML = S.weather.current.icon + ' ' + S.weather.current.temp + '° ' + esc(S.weather.current.label); });
+      each(toArr(document.querySelectorAll('.js-wx')), function (el) { el.innerHTML = wxArt(S.weather.current.code, wxNight(S.weather.current), 'inl') + ' ' + S.weather.current.temp + '° ' + esc(S.weather.current.label); });
     }
   }
 

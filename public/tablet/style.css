@@ -914,7 +914,7 @@ body.light #bgphoto:after { opacity: 0.35; }
 #app { z-index: 1; }
 
 /* icons: one colour; size with font-size or width/height */
-.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; fill: currentColor; flex-shrink: 0; }
+svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; fill: currentColor; flex-shrink: 0; }
 .num, .w-clock .time, .wx-now .t, .cd .d, .nav-clock { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 
 /* ---------- menu rail ---------- */
@@ -1251,3 +1251,29 @@ body.lite #nav .nav-logo { background: none; box-shadow: none; }
 .rc-li .qty { color: var(--text); font-weight: 600; }
 .alldone div, #toast .tic { color: var(--icon); }
 .link, .rc-pill a { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.18em; }
+
+/* ---------- weather: colourful pictures and a tint that follows the sky ---------- */
+.wxa { display: inline-block; width: 1em; height: 1em; vertical-align: middle; overflow: visible; }
+.wxa.inl { width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
+.w-weather .wx-now .ic { font-size: 1rem; margin-right: 0.7rem; }
+.w-weather .wx-now .ic .wxa { width: 5rem; height: 5rem; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.18)); }
+.w-weather .wx-days .day .ic { margin: 0.35rem 0 0.25rem; }
+.w-weather .wx-days .day .ic .wxa { width: 2.3rem; height: 2.3rem; }
+.w-weather .wx-days .day .hl { display: block; font-weight: 600; }
+.w-weather .wx-days .day .lo { color: var(--muted); font-weight: 400; margin-left: 0.25em; }
+.w-weather .wx-days .day .pp { display: block; font-size: 0.72rem; font-weight: 600; color: #3b8ef0; margin-top: 0.1rem; }
+body.dark .w-weather .wx-days .day .pp { color: #7cb8ff; }
+.w-weather { background-repeat: no-repeat; }
+.w-weather.wx-sun   { background-image: radial-gradient(circle at 12% 18%, rgba(255,176,46,0.32), rgba(255,176,46,0) 62%); }
+.w-weather.wx-cloud { background-image: radial-gradient(circle at 12% 18%, rgba(150,170,200,0.28), rgba(150,170,200,0) 62%); }
+.w-weather.wx-rain  { background-image: radial-gradient(circle at 12% 18%, rgba(77,163,255,0.30), rgba(77,163,255,0) 62%); }
+.w-weather.wx-snow  { background-image: radial-gradient(circle at 12% 18%, rgba(190,220,255,0.38), rgba(190,220,255,0) 62%); }
+.w-weather.wx-storm { background-image: radial-gradient(circle at 12% 18%, rgba(140,110,230,0.32), rgba(140,110,230,0) 62%); }
+.w-weather.wx-night { background-image: radial-gradient(circle at 12% 18%, rgba(120,140,230,0.30), rgba(120,140,230,0) 62%); }
+body.lite .w-weather .wx-now .ic .wxa { filter: none; }
+.w-weather .wx-days .day .ic .wxa, .wxa.inl { filter: drop-shadow(0 2px 4px rgba(15,23,42,0.22)); }
+body.lite .w-weather .wx-days .day .ic .wxa, body.lite .wxa.inl { filter: none; }
+body.light .wxa g[fill="url(#wxg-cloud)"] { fill: url(#wxg-cloudl); }
+body.light .w-weather.wx-sun   { background-image: radial-gradient(circle at 12% 18%, rgba(255,176,46,0.30), rgba(255,176,46,0) 65%); }
+body.light .w-weather.wx-cloud { background-image: radial-gradient(circle at 12% 18%, rgba(100,130,175,0.22), rgba(100,130,175,0) 65%); }
+body.light .w-weather.wx-rain  { background-image: radial-gradient(circle at 12% 18%, rgba(59,142,240,0.24), rgba(59,142,240,0) 65%); }

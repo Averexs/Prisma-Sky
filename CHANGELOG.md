@@ -4,6 +4,17 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.5 — 2026-12-22 (test version, `redesign` branch)
+
+### Changed
+- **The weather widget has colourful weather pictures**, drawn for the new design: a golden sun, soft clouds, blue rain, snow, a yellow lightning bolt, fog and a crescent moon at night. Each condition (clear, mostly clear, partly cloudy, cloudy, fog, drizzle, showers, rain, snow, thunderstorm) has its own picture. The rest of the dashboard's icons stay one colour.
+- **The widget's background glows to match the weather:** warm for sun, blue for rain, violet for storms, cool for snow, deep blue at night.
+- **Forecast days show the chance of rain** when it's 20% or more.
+- The clock's weather line on the screensaver uses the same pictures.
+
+### Fixed
+- Some icon boxes (weather, countdowns, rewards, lists) were squeezed to text size, which could make their pictures overlap the text next to them.
+
 ## 2.0.0-beta.4 — 2026-12-22 (test version, `redesign` branch)
 
 ### Changed
