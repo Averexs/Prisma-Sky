@@ -665,7 +665,7 @@
       each(evs, function (e) { h += evRow(e, ds); });
     }
     if (!any) h = '<div class="empty">No upcoming events</div>';
-    return card(o.title || 'Coming Up', h, '<span class="more" data-a="nav" data-x="calendar">Calendar' + ic('caret-right') + '</span>', wid, /*ic*/ 'calendar-dots');
+    return card(o.title || 'Coming Up', h, '<span class="more" data-a="nav" data-x="calendar">Calendar' + ic('caret-right', 'r') + '</span>', wid, /*ic*/ 'calendar-dots');
   };
 
   W.minical = function (o) {
@@ -710,7 +710,7 @@
     });
     if (!any) h = '<div class="empty">No chores today</div>';
     else if (rings) h = '<div class="rings">' + rings + '</div>' + h;
-    return card(o.title || "Today's Chores", h, any ? '<span class="more muted">' + allDone + ' of ' + all + ' done</span>' : '<span class="more" data-a="nav" data-x="chores">All' + ic('caret-right') + '</span>', wid, /*ic*/ 'check-circle');
+    return card(o.title || "Today's Chores", h, any ? '<span class="more muted">' + allDone + ' of ' + all + ' done</span>' : '<span class="more" data-a="nav" data-x="chores">All' + ic('caret-right', 'r') + '</span>', wid, /*ic*/ 'check-circle');
   };
 
   W.meals = function (o) {
@@ -724,8 +724,8 @@
       h += '<div class="ml-row" data-a="meal-open" data-x="' + ds + '" data-y="' + esc(s) + '"><div class="s">' + esc(s) + '</div><div class="m">' +
         (ms.length ? map(ms, function (m) { return esc(m.title); }).join('<br>') : '<span class="muted">—</span>') + '</div></div>';
     });
-    if (!any) h = '<div class="empty" data-a="nav" data-x="meals">No meals planned. Tap to plan.</div>';
-    return card(o.title || "Today's Meals", h, '<span class="more" data-a="nav" data-x="meals">Week' + ic('caret-right') + '</span>', '', /*ic*/ 'fork-knife');
+    if (!any) h = '<div class="empty">No meals planned yet.</div><div class="w-more"><span class="wbtn" data-a="nav" data-x="meals">' + ic('plus', 'l') + 'Plan meals</span></div>';
+    return card(o.title || "Today's Meals", h, '<span class="more" data-a="nav" data-x="meals">Week' + ic('caret-right', 'r') + '</span>', '', /*ic*/ 'fork-knife');
   };
 
   W.list = function (o, wid) {
@@ -737,9 +737,12 @@
       h += '<div class="li' + (it.done ? ' done' : '') + '" data-a="item-toggle" data-x="' + l.id + '" data-y="' + it.id + '">' +
         '<span class="check sq' + (it.done ? ' on' : '') + '">' + ic('check') + '</span><span class="t">' + esc(it.text) + '</span></div>';
     });
+    // "+ N more" opens the whole list. It's always there (hidden when nothing is
+    // left over) so auto-size can hide rows that don't fit and count them here.
+    var extra = Math.max(0, items.length - max);
     if (!items.length) h = '<div class="empty">All done</div>';
-    else if (items.length > max) h += '<div class="empty">+ ' + (items.length - max) + ' more</div>';
-    return card(l.name, h, '<span class="more" data-a="list-open" data-x="' + l.id + '">' + (items.length ? items.length + ' ' : '') + 'Open' + ic('caret-right') + '</span>', wid, PSIcon.nameFor(l.icon, 'list-checks'));
+    else h += '<div class="w-more' + (extra ? '' : ' hidden') + '" data-extra="' + extra + '"><span class="wbtn" data-a="list-open" data-x="' + l.id + '">' + ic('plus', 'l') + '<span class="wn">' + extra + '</span>&nbsp;more' + ic('caret-right', 'r') + '</span></div>';
+    return card(l.name, h, '<span class="more" data-a="list-open" data-x="' + l.id + '">' + (items.length ? items.length + ' ' : '') + 'Open' + ic('caret-right', 'r') + '</span>', wid, PSIcon.nameFor(l.icon, 'list-checks'));
   };
 
   W.countdowns = function (o) {
@@ -994,9 +997,10 @@
       // start from the normal layout, so the size is always measured (and remembered) the same way
       var card0 = el.firstChild;
       if (card0 && card0.classList) card0.classList.remove('wx-wide');
+      if (type === 'list') untrimList(el);
       var key = el.getAttribute('data-wid') + '|' + bw + 'x' + bh + '|' + el.innerHTML.length + '|' + r + '|' + mult;
       var hit = fitCache[key];
-      if (hit) { if (hit.wide && el.firstChild && el.firstChild.classList) el.firstChild.classList.add('wx-wide'); setScale(el, hit.k); return; }
+      if (hit) { if (hit.wide && el.firstChild && el.firstChild.classList) el.firstChild.classList.add('wx-wide'); setScale(el, hit.k); if (type === 'list') trimList(el); return; }
       // size from the box: bigger widget → bigger text (damped, so tall lists show more rows rather than huge text)
       var def = FIT_DEF[type] || [4, 3];
       var area = (bw / (def[0] * cellW)) * (bh / (def[1] * cellH));
@@ -1012,6 +1016,8 @@
       var hi = (FIT_FILL[type] ? 2.6 : list ? target * 1.15 : Math.max(target, 2.2)) * mult, k;
       if (lo > hi) lo = hi;
       k = biggestFit(el, lo, hi, bh);
+      // a list keeps its normal size and hides the rows that don't fit ("+ N more")
+      if (type === 'list') k = Math.max(k, Math.min(Math.min(target, 1) * mult, hi));
       // weather can also lay out with the forecast beside today: keep whichever is bigger
       if (type === 'weather' && card0 && card0.classList && bw > bh * 1.6) {
         card0.classList.add('wx-wide');
@@ -1021,7 +1027,23 @@
       k = Math.max(0.3, Math.min(4, Math.floor(k * 50) / 50));
       fitCache[key] = { k: k, wide: !!(card0 && card0.classList && card0.classList.contains('wx-wide')) };
       setScale(el, k);
+      if (type === 'list') trimList(el);
     });
+  }
+  // List widget: hide rows from the end until the rest and "+ N more" fit.
+  function untrimList(el) {
+    each(toArr(el.querySelectorAll('.li.cut')), function (r) { r.className = r.className.replace(/\s*\bcut\b/g, ''); });
+    var m = el.querySelector('.w-more[data-extra]');
+    if (m) { var n = Number(m.getAttribute('data-extra')) || 0; m.querySelector('.wn').innerHTML = n; m.className = 'w-more' + (n ? '' : ' hidden'); }
+  }
+  function trimList(el) {
+    var sc = el.querySelector('.scroll'), m = el.querySelector('.w-more[data-extra]');
+    if (!sc || !m) return;
+    var rows = toArr(sc.querySelectorAll('.li')), n = Number(m.getAttribute('data-extra')) || 0, i = rows.length - 1;
+    var over = function () { return sc.scrollHeight > sc.clientHeight + 1; };
+    if (!over()) return;
+    m.className = 'w-more';
+    while (over() && i > 0) { rows[i].className += ' cut'; n++; i--; m.querySelector('.wn').innerHTML = n; }
   }
   // Text measured before the font has loaded comes out a different size, so
   // measure again once it has (and a little later on browsers that can't say).
@@ -3097,7 +3119,7 @@
   }
   W.smarthome = function (o, wid) {
     var info = haInfo();
-    var right = '<span class="more" data-a="nav" data-x="smarthome">All ›</span>';
+    var right = '<span class="more" data-a="nav" data-x="smarthome">All' + ic('caret-right', 'r') + '</span>';
     if (!info.configured) return card(o.title || 'Smart Home', '<div class="empty">Connect Home Assistant in the admin console.</div>');
     if (!info.favorites.length) return card(o.title || 'Smart Home', '<div class="empty">Pick favorite devices in the admin console under Smart Home.</div>', right, wid);
     return card(o.title || 'Smart Home', '<div class="ha-grid compact">' + map(info.favorites, function (e) { return haTile({ e: e }, true); }).join('') + '</div>', right, wid);

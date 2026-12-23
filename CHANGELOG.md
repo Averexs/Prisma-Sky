@@ -4,6 +4,13 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.8 — 2026-12-23 (test version, `redesign` branch)
+
+### Changed
+- **Links in widgets are now buttons**, such as "Calendar", "Week", "19 Open", "All", and "Draw" and "Add" on the message board. Each is a soft rounded button in the panel's tint, with text in the normal text colour.
+- **"+ N more" in a list widget is a button that opens the whole list.** It always stays visible: if the list doesn't fit, the widget shows as many items as fit at a readable size, hides the rest and counts them in "+ N more".
+- **Today's Meals** shows a "Plan meals" button when nothing is planned.
+
 ## 2.0.0-beta.7 — 2026-12-22 (test version, `redesign` branch)
 
 ### Fixed
