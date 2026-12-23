@@ -4,6 +4,11 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.4 — 2026-12-22 (test version, `redesign` branch)
+
+### Changed
+- **The accent colour no longer colours text** on the dashboard. Links in widget headers (such as "Week" and "3 Open"), the "Today" headings, today's date on the meal plan, recipe section names and amounts, and other links now use the normal text colour, so they stay readable with any accent. The accent still colours buttons, ticks, rings and the highlight on today's date.
+
 ## 2.0.0-beta.3 — 2026-12-22 (test version, `redesign` branch)
 
 ### Fixed

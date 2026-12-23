@@ -1239,3 +1239,15 @@ body.lite #nav .nav-logo { background: none; box-shadow: none; }
 .cd .n .dt { display: block; font-size: 0.8em; font-weight: 400; color: var(--muted); }
 .cd .d { white-space: nowrap; line-height: 1; }
 .cd .d small { display: inline; margin-left: 0.3em; font-size: 0.42em; letter-spacing: 0.08em; vertical-align: 0.15em; }
+
+/* Text always uses the text colours, never the accent: an accent that suits a
+   button can be hard to read as text on a panel. The accent stays on fills,
+   ticks, rings and highlights. */
+.wh .more, .hint .link, .link, .rc-pill a { color: var(--text); }
+.wh .more .ic, .link .ic, .rc-pill a .ic { color: var(--icon); }
+.wh .more.muted { color: var(--muted); }
+.day-h.today, .rc-sec, .more-row.on { color: var(--text); }
+.sched .sd.t .dl .dd, .meals .dh.t .dd, body.phone .mph .cell.t .n, body.phone .ph-day.t .ph-dh { color: var(--text); font-weight: 700; }
+.rc-li .qty { color: var(--text); font-weight: 600; }
+.alldone div, #toast .tic { color: var(--icon); }
+.link, .rc-pill a { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.18em; }
