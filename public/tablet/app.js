@@ -2955,7 +2955,7 @@
     if (d === 'person' || d === 'device_tracker') return s === 'home' ? 'house' : 'user';
     if (d === 'weather') return { sunny: 'sun', 'clear-night': 'moon-stars', partlycloudy: 'cloud-sun', cloudy: 'cloud', rainy: 'cloud-rain', pouring: 'cloud-rain', snowy: 'cloud-snow', lightning: 'cloud-lightning', 'lightning-rainy': 'cloud-lightning', fog: 'cloud-fog', windy: 'wind' }[s] || 'cloud-sun';
     if (d === 'binary_sensor' && a.device_class === 'opening' && s === 'on') return 'lock-simple-open';
-    if (d === 'light') return s === 'on' ? 'lightbulb-filament' : 'lightbulb';
+    if (d === 'light') return 'lightbulb';
     if (a.device_class && HA_DC[a.device_class]) return HA_DC[a.device_class];
     return HA_ICONS[d] || 'circle';
   }

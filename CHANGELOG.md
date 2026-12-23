@@ -4,6 +4,11 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.14 — 2026-12-23 (test version, `redesign` branch)
+
+### Fixed
+- **A light that's on showed a plain circle** instead of a bulb on Smart Home and its widget. It now shows the same bulb icon as when it's off; the yellow tile still shows it's on.
+
 ## 2.0.0-beta.13 — 2026-12-23 (test version, `redesign` branch)
 
 ### Changed
