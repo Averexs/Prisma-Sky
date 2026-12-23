@@ -974,6 +974,13 @@
     el.className = 'wsc';
     return !bad && need * k <= boxH + 1;
   }
+  function biggestFit(el, lo, hi, bh) {
+    if (contentFits(el, hi, bh)) return hi;
+    if (!contentFits(el, lo, bh)) return lo; // too much even small: stay readable and scroll
+    var a = lo, b = hi;
+    for (var i = 0; i < 8; i++) { var m = (a + b) / 2; if (contentFits(el, m, bh)) a = m; else b = m; }
+    return a;
+  }
   function fitWidgets() {
     if (S.page !== 'home' || S.phone) return;
     var r = rem(), cellW = 4.8 * r, cellH = 6 * r; // a grid cell on a reference iPad layout
@@ -984,8 +991,9 @@
       if (el.getAttribute('data-fit') === 'off') { setScale(el, mult); return; }
       var box = el.parentNode, bw = box.clientWidth, bh = box.clientHeight;
       if (!bw || !bh) return;
-      var key = el.getAttribute('data-wid') + '|' + bw + 'x' + bh + '|' + el.innerHTML.length + '|' + r;
-      if (fitCache[key]) { setScale(el, Math.max(0.3, Math.min(4, fitCache[key] * mult))); return; }
+      var key = el.getAttribute('data-wid') + '|' + bw + 'x' + bh + '|' + el.innerHTML.length + '|' + r + '|' + mult;
+      var hit = fitCache[key];
+      if (hit) { if (hit.wide && el.firstChild && el.firstChild.classList) el.firstChild.classList.add('wx-wide'); setScale(el, hit.k); return; }
       // size from the box: bigger widget → bigger text (damped, so tall lists show more rows rather than huge text)
       var def = FIT_DEF[type] || [4, 3];
       var area = (bw / (def[0] * cellW)) * (bh / (def[1] * cellH));
@@ -994,21 +1002,31 @@
       // content (countdowns, weather, stars…) may shrink further and grow more;
       // long lists keep their text readable and scroll rather than shrink a lot,
       // and don't balloon when there are only a couple of rows.
+      // The widget's own text size (100% = normal) sets how big it would like
+      // to be, but never makes it spill out of its box.
       var list = FIT_LIST[type];
       var lo = FIT_FILL[type] ? 0.6 : list ? 0.75 : 0.6;
-      var hi = FIT_FILL[type] ? 2.6 : list ? target * 1.15 : Math.max(target, 2.2), k;
-      if (contentFits(el, hi, bh)) k = hi;
-      else if (!contentFits(el, lo, bh)) k = lo; // too much even small: stay readable and scroll
-      else {
-        var a = lo, b = hi;
-        for (var i = 0; i < 7; i++) { var m = (a + b) / 2; if (contentFits(el, m, bh)) a = m; else b = m; }
-        k = a;
+      var hi = (FIT_FILL[type] ? 2.6 : list ? target * 1.15 : Math.max(target, 2.2)) * mult, k;
+      if (lo > hi) lo = hi;
+      k = biggestFit(el, lo, hi, bh);
+      // weather can also lay out with the forecast beside today: keep whichever is bigger
+      var card0 = el.firstChild;
+      if (type === 'weather' && card0 && card0.classList && bw > bh * 1.6) {
+        card0.classList.add('wx-wide');
+        var kw = biggestFit(el, lo, hi, bh);
+        if (kw > k * 1.04) k = kw; else card0.classList.remove('wx-wide');
       }
-      k = Math.floor(k * 50) / 50;
-      fitCache[key] = k;
-      setScale(el, Math.max(0.3, Math.min(4, k * mult))); // then the widget's own text size
+      k = Math.max(0.3, Math.min(4, Math.floor(k * 50) / 50));
+      fitCache[key] = { k: k, wide: !!(card0 && card0.classList && card0.classList.contains('wx-wide')) };
+      setScale(el, k);
     });
   }
+  // Text measured before the font has loaded comes out a different size, so
+  // measure again once it has (and a little later on browsers that can't say).
+  function refit() { fitCache = {}; fitWidgets(); }
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(refit);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
+  setTimeout(refit, 2000); setTimeout(refit, 6000);
 
   // ---- calendar
   PAGES.calendar = function () {

@@ -1263,17 +1263,19 @@ body.lite #nav .nav-logo { background: none; box-shadow: none; }
 .w-weather .wx-days .day .lo { color: var(--muted); font-weight: 400; margin-left: 0.25em; }
 .w-weather .wx-days .day .pp { display: block; font-size: 0.72rem; font-weight: 600; color: #3b8ef0; margin-top: 0.1rem; }
 body.dark .w-weather .wx-days .day .pp { color: #7cb8ff; }
-.w-weather { background-repeat: no-repeat; }
-.w-weather.wx-sun   { background-image: radial-gradient(circle at 12% 18%, rgba(255,176,46,0.32), rgba(255,176,46,0) 62%); }
-.w-weather.wx-cloud { background-image: radial-gradient(circle at 12% 18%, rgba(150,170,200,0.28), rgba(150,170,200,0) 62%); }
-.w-weather.wx-rain  { background-image: radial-gradient(circle at 12% 18%, rgba(77,163,255,0.30), rgba(77,163,255,0) 62%); }
-.w-weather.wx-snow  { background-image: radial-gradient(circle at 12% 18%, rgba(190,220,255,0.38), rgba(190,220,255,0) 62%); }
-.w-weather.wx-storm { background-image: radial-gradient(circle at 12% 18%, rgba(140,110,230,0.32), rgba(140,110,230,0) 62%); }
-.w-weather.wx-night { background-image: radial-gradient(circle at 12% 18%, rgba(120,140,230,0.30), rgba(120,140,230,0) 62%); }
 body.lite .w-weather .wx-now .ic .wxa { filter: none; }
 .w-weather .wx-days .day .ic .wxa, .wxa.inl { filter: drop-shadow(0 2px 4px rgba(15,23,42,0.22)); }
 body.lite .w-weather .wx-days .day .ic .wxa, body.lite .wxa.inl { filter: none; }
 body.light .wxa g[fill="url(#wxg-cloud)"] { fill: url(#wxg-cloudl); }
-body.light .w-weather.wx-sun   { background-image: radial-gradient(circle at 12% 18%, rgba(255,176,46,0.30), rgba(255,176,46,0) 65%); }
-body.light .w-weather.wx-cloud { background-image: radial-gradient(circle at 12% 18%, rgba(100,130,175,0.22), rgba(100,130,175,0) 65%); }
-body.light .w-weather.wx-rain  { background-image: radial-gradient(circle at 12% 18%, rgba(59,142,240,0.24), rgba(59,142,240,0) 65%); }
+/* wide weather widget: today on the left, the forecast beside it */
+.wsc > .card.w-weather.wx-wide, .wmeasure > .card.w-weather.wx-wide { display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; -webkit-align-items: center; align-items: center; }
+.w-weather.wx-wide .wx-now { -webkit-flex: none; flex: none; margin-right: 1.4rem; }
+.w-weather.wx-wide .wx-days { -webkit-flex: 1; flex: 1; margin-top: 0; min-width: 0; }
+/* tighter weather spacing so the widget can use bigger text in short boxes */
+.w-weather { padding: 0.85rem 1.05rem; }
+.w-weather .wx-now .ic .wxa { width: 4.4rem; height: 4.4rem; }
+.w-weather .wx-days { margin-top: 0.6rem; }
+.w-weather .wx-days .day { padding: 0.4rem 0 0.4rem; }
+.w-weather .wx-days .day .ic { margin: 0.2rem 0 0.1rem; }
+.w-weather .wx-days .day .ic .wxa { width: 2.1rem; height: 2.1rem; }
+.w-weather .wx-days .day .pp { margin-top: 0; line-height: 1.2; }

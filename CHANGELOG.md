@@ -4,6 +4,17 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.6 — 2026-12-22 (test version, `redesign` branch)
+
+### Fixed
+- **Auto-size never lets a widget spill out of its box.** A widget's own text size (Home layout → Text size) now sets how big it would like to be, and auto-size shrinks it if that wouldn't fit. Before, the text size was applied after fitting, so anything over 100% cut content off.
+- **Widgets are measured again once the font has loaded**, so a slow start (such as on a Raspberry Pi) no longer leaves a widget sized for the wrong font.
+- **The weather widget matches the other panels.** The coloured glow behind it is gone; the panel follows your panel colour and glass settings like every other widget.
+
+### Changed
+- **A wide weather widget puts the forecast beside today's weather** instead of under it, so the text can be much bigger. The widget tries both layouts and keeps whichever fits bigger.
+- Slightly tighter spacing in the weather widget, so it can use bigger text in short boxes.
+
 ## 2.0.0-beta.5 — 2026-12-22 (test version, `redesign` branch)
 
 ### Changed
