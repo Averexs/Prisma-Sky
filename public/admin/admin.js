@@ -427,14 +427,19 @@ const KEEP_TEXT = /^[©®™]\uFE0F?$/;
 const SYMBOL_ICON = { '☰': 'list', '✕': 'x', '✓': 'check', '✔': 'check', '✔️': 'check', '＋': 'plus', '↗': 'arrow-up-right', '↗️': 'arrow-up-right', '▶': 'play', '▶️': 'play', '⚠': 'warning', '⚠️': 'warning', '↔': 'arrows-left-right', '↔️': 'arrows-left-right', '⬆️': 'arrow-up', '⬆': 'arrow-up', '⬇️': 'arrow-down', '⬇': 'arrow-down', '💔': 'heart-break', '🌆': 'buildings', '👨‍👩‍👧': 'users-three' };
 const SKIP_TAGS = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, PRE: 1, CODE: 1, SVG: 1, svg: 1, use: 1 };
 function iconName(e) { return SYMBOL_ICON[e] || SYMBOL_ICON[e.replace(/\uFE0F/g, '')] || PSIcon.nameFor(e, 'sparkle'); }
+// True when the text has an emoji to swap (©, ® and ™ stay as text). Text with
+// nothing to swap must be left alone: rewriting it would wake the observer
+// below, which would rewrite it again, and so on until the page freezes.
+function hasSwap(t) { EMOJI_RE.lastIndex = 0; let m; while ((m = EMOJI_RE.exec(t))) if (!KEEP_TEXT.test(m[0])) return true; return false; }
 function iconizeText(node) {
   const t = node.nodeValue;
-  EMOJI_RE.lastIndex = 0;
-  if (!EMOJI_RE.test(t)) return;
+  if (!t || !hasSwap(t)) return;
   const par = node.parentNode;
   if (!par) return;
   if (par.nodeName === 'OPTION' || par.nodeName === 'TITLE') { // can't hold pictures: just drop the emoji
-    node.nodeValue = t.replace(EMOJI_RE, m => KEEP_TEXT.test(m) ? m : '').replace(/^\s+/, ''); return;
+    const v = t.replace(EMOJI_RE, m => KEEP_TEXT.test(m) ? m : '').replace(/^\s+/, '');
+    if (v !== t) node.nodeValue = v;
+    return;
   }
   const frag = document.createDocumentFragment();
   let last = 0, m;
@@ -458,8 +463,8 @@ function iconize(root) {
   if (root.nodeType === 3) { if (!skipNode(root.parentNode)) iconizeText(root); return; }
   if (root.nodeType !== 1 || skipNode(root)) return;
   ['placeholder', 'title', 'aria-label'].forEach(a => $$('[' + a + ']', root).concat(root.hasAttribute && root.hasAttribute(a) ? [root] : []).forEach(el => {
-    const v = el.getAttribute(a); EMOJI_RE.lastIndex = 0;
-    if (v && EMOJI_RE.test(v)) el.setAttribute(a, v.replace(EMOJI_RE, m => KEEP_TEXT.test(m) ? m : '').replace(/\s{2,}/g, ' ').trim());
+    const v = el.getAttribute(a);
+    if (v && hasSwap(v)) { const n = v.replace(EMOJI_RE, m => KEEP_TEXT.test(m) ? m : '').replace(/\s{2,}/g, ' ').trim(); if (n !== v) el.setAttribute(a, n); }
   }));
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => skipNode(n.parentNode) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   const list = []; let n; while ((n = walk.nextNode())) list.push(n);

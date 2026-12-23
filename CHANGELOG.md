@@ -4,6 +4,11 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.10 — 2026-12-23 (test version, `redesign` branch)
+
+### Fixed
+- **Admin → Recipes froze the browser** when a recipe had ® or © in it (for example "Jimmy Dean®"). The admin's emoji-to-icon swap kept rewriting that text without end. Text with nothing to swap is now left alone. The same fix covers every other admin page.
+
 ## 2.0.0-beta.9 — 2026-12-23 (test version, `redesign` branch)
 
 ### Fixed
