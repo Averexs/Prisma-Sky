@@ -107,7 +107,28 @@ async function api(method, url, body) {
   if (!res.ok) throw Object.assign(new Error((data && data.error) || 'Error ' + res.status), { data });
   return data;
 }
-async function reload() { DB = await api('GET', '/api/admin/db'); if (window.PrismaOSK) window.PrismaOSK.setMode(DB.settings.keyboard || 'auto'); }
+async function reload() { DB = await api('GET', '/api/admin/db'); if (window.PrismaOSK) window.PrismaOSK.setMode(DB.settings.keyboard || 'auto'); applyLook(); }
+// The admin wears the same look as the dashboard: light or dark (Auto follows
+// this device's setting here), with the same accent colour.
+const LOOK_ACCENT = { sky: ['#8ab4ff', '#3b6ef5'], mint: ['#7ee0c3', '#0f9f7a'], amber: ['#ffb86b', '#d9691a'], violet: ['#c4a5ff', '#7c5cf0'], rose: ['#ff9fb6', '#d63d68'], graphite: ['#e6eaf2', '#1e293b'] };
+const darkQuery = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function applyLook(L) {
+  L = L || (DB && DB.settings.look) || {};
+  const mode = L.mode || 'auto';
+  const dark = mode === 'dark' || (mode === 'auto' && darkQuery && darkQuery.matches);
+  const P = LOOK_ACCENT[L.preset] || LOOK_ACCENT.sky;
+  const accent = L.custom && /^#[0-9a-f]{6}$/i.test(L.accent || '') ? L.accent : P[dark ? 0 : 1];
+  const r = parseInt(accent.slice(1, 3), 16), g = parseInt(accent.slice(3, 5), 16), b = parseInt(accent.slice(5, 7), 16);
+  const st = document.documentElement.style;
+  st.setProperty('--accent', accent);
+  st.setProperty('--accent-soft', `rgba(${r},${g},${b},${dark ? 0.16 : 0.1})`);
+  st.setProperty('--accent-text', (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#0b1020' : '#ffffff');
+  document.body.classList.toggle('dark', dark);
+  document.body.classList.toggle('light', !dark);
+  const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', dark ? '#07090e' : '#eef1f6');
+}
+if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', () => applyLook());
+applyLook();
 function toast(msg, bad) {
   const t = $('#toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 2600);
@@ -207,10 +228,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) idle
 window.addEventListener('focus', idleCheck);
 
 // ---------------------------------------------------------------- helpers
-const memberOpts = (blank = 'Everyone') => [['', blank]].concat((DB.members || []).map(m => [m.id, `${m.avatar || ''} ${m.name}`]));
+const memberOpts = (blank = 'Everyone') => [['', blank]].concat((DB.members || []).map(m => [m.id, m.name]));
 const memberById = id => DB.members.find(m => m.id === id);
 const avatar = m => !m ? '' : m.photo ? `<span class="av photo" style="border-color:${esc(m.color)};background-image:url('${esc(m.photo)}')"></span>`
-  : `<span class="av" style="border-color:${esc(m.color)};background:${esc(m.color)}22">${esc(m.avatar || m.name[0])}</span>`;
+  : `<span class="av" style="background:${esc(m.color)};color:${inkOn(m.color)}">${esc(initials(m.name))}</span>`;
+// Initials, as the dashboard shows them: "Emma" → E, "Mary Jo" → MJ.
+function initials(name) { const w = String(name || '?').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 1)).toUpperCase(); }
+function inkOn(hex) { const h = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!h) return '#fff'; const n = parseInt(h[1], 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 165 ? '#0b1020' : '#fff'; }
 const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
 function setPath(o, p, v) {
   const ks = p.split('.'); let cur = o;
@@ -242,7 +266,7 @@ function fieldHtml(f, obj) {
       }).join('')}</select>`; break;
     }
     case 'textarea': input = `<textarea id="${id}" data-k="${f.k}" data-t="text" placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea>`; break;
-    case 'color': input = `<div class="row"><input type="color" id="${id}" data-k="${f.k}" data-t="text" value="${esc(v || '#5b7cfa')}"><input type="text" value="${esc(v || '')}" data-mirror="${id}" style="width:110px"></div>`; break;
+    case 'color': { const cv = v || f.def || '#5b7cfa'; input = `<div class="row"><input type="color" id="${id}" data-k="${f.k}" data-t="text" value="${esc(cv)}"><input type="text" value="${esc(cv)}" data-mirror="${id}" style="width:110px"></div>`; break; }
     case 'number': input = numBox(`id="${id}" data-k="${f.k}" data-t="number"`, v, f.min, f.max, f.step); break;
     // Dates always show as mm/dd/yyyy (the browser's own date box follows the
     // device's language); the picker is /shared/datepick.js.
@@ -258,7 +282,7 @@ function fieldHtml(f, obj) {
     case 'weekdays':
       input = `<div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" data-k="${f.k}" data-t="weekdays" value="${i}" ${(v || []).includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>`; break;
     case 'members':
-      input = `<div class="days chips">${DB.members.map(m => `<label><input type="checkbox" data-k="${f.k}" data-t="members" value="${m.id}" ${(v || []).includes(m.id) ? 'checked' : ''}>${esc(m.avatar || '')} ${esc(m.name)}</label>`).join('') || '<span class="hint">Add family members first</span>'}</div>`; break;
+      input = `<div class="days chips">${DB.members.map(m => `<label><input type="checkbox" data-k="${f.k}" data-t="members" value="${m.id}" ${(v || []).includes(m.id) ? 'checked' : ''}><i class="dot" style="background:${esc(m.color)}"></i>${esc(m.name)}</label>`).join('') || '<span class="hint">Add family members first</span>'}</div>`; break;
     case 'emoji':
       input = emojiField(id, `data-k="${f.k}" data-t="text"`, v); break;
     case 'mdy': // a date typed as mm/dd/yyyy (stored as YYYY-MM-DD)
@@ -325,90 +349,147 @@ function dialog(title, bodyHtml, { onSave, onDelete, saveLabel = 'Save', wide } 
   return bg;
 }
 
-// ---------------------------------------------------------------- emoji picker
-// An emoji field = a big button showing the current icon (opens the picker)
-// plus a small text box for pasting anything custom.
+// ---------------------------------------------------------------- icon picker
+// An icon field = a button showing the current icon (opens the picker). The
+// value is saved as "ph:name". Emoji saved by older versions still show, as
+// the closest icon. The hidden text box keeps the value for the form.
+const ic = (n, cls) => window.PSIcon ? PSIcon.svg(n, cls) : '';
+const uic = (v, cls, fb) => window.PSIcon ? PSIcon.user(v, cls, fb) : esc(v || '');
 function emojiField(id, attrs, v) {
-  return `<div class="emo-field"><button type="button" class="emo-btn" data-emo-for="${id}" title="Choose an emoji">${v ? esc(v) : '<span class="emo-ph">＋</span>'}</button>` +
-    `<input type="text" id="${id}" ${attrs} value="${esc(v ?? '')}" class="emo-text" placeholder="or paste" maxlength="16"></div>`;
+  return `<div class="emo-field"><button type="button" class="emo-btn" data-emo-for="${id}" title="Choose an icon">${v ? uic(v) : ic('plus', 'emo-ph')}</button>` +
+    `<input type="hidden" id="${id}" ${attrs} value="${esc(v ?? '')}" class="emo-text"></div>`;
 }
-const EMO = window.PS_EMOJI || { groups: [], tests: [] };
-const GROUP_ICONS = { 'Smileys & Emotion': '😀', 'People & Body': '👋', 'Animals & Nature': '🐶', 'Food & Drink': '🍔', 'Travel & Places': '🚗', 'Activities': '⚽', 'Objects': '💡', 'Symbols': '❤️', 'Flags': '🏁' };
-const RECENT_KEY = 'ps_recent_emoji';
-function recentEmoji() { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (e) { return []; } }
-function pushRecent(e) { try { const r = [e].concat(recentEmoji().filter(x => x !== e)).slice(0, 24); localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch (x) {} }
-
+const RECENT_KEY = 'ps_recent_icons';
+function recentIcons() { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').filter(n => PSIcon.has(n)); } catch (e) { return []; } }
+function pushRecent(n) { try { const r = [n].concat(recentIcons().filter(x => x !== n)).slice(0, 24); localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch (x) {} }
+// The full set (1,500 icons with search words) loads only when someone searches.
+let allIcons = null, allIconsWaiting = [];
+function withAllIcons(cb) {
+  if (allIcons) return cb(allIcons);
+  allIconsWaiting.push(cb);
+  if (allIconsWaiting.length > 1) return;
+  const s = document.createElement('script'); s.src = '/shared/icons-all.js?v=1';
+  s.onload = () => { allIcons = window.PS_ICONS_ALL || []; allIconsWaiting.splice(0).forEach(f => f(allIcons)); };
+  document.head.appendChild(s);
+}
 function openEmojiPicker(current, onPick) {
-  const dev = DB.deviceInfo && DB.deviceInfo.emojiVersion;
-  const total = EMO.groups.reduce((n, g) => n + g.e.length, 0);
-  const supportedCount = dev ? EMO.groups.reduce((n, g) => n + g.e.filter(x => x[2] <= dev).length, 0) : total;
-  let onlyDevice = !!dev;
+  const cur = PSIcon.nameFor(current, '');
+  const GROUP_ICON = { 'Home & chores': 'house', 'People & pets': 'user', 'Food': 'fork-knife', 'School & work': 'backpack', 'Fun & rewards': 'star', 'Sports & outside': 'soccer-ball', 'Health': 'tooth', 'Calendar & time': 'calendar-dots', 'Travel & places': 'airplane', 'Holidays': 'tree-evergreen' };
+  const groups = Object.keys(PSIcon.picker || {}).map(n => ({ n, e: PSIcon.picker[n], i: GROUP_ICON[n] || 'sparkle' }));
   const bg = dialog('Choose an icon', `
-    <div class="emo-top">
-      <input type="text" id="emo-q" placeholder="Search ${total.toLocaleString()} emoji — e.g. dog, pizza, star, soccer…" autocomplete="off">
-      ${dev ? `<label class="check emo-dev"><input type="checkbox" id="emo-only" checked> Only emoji your iPad can show <span class="tag">${supportedCount.toLocaleString()} of ${total.toLocaleString()}</span></label>`
-            : `<span class="hint">Open the dashboard on your iPad once and this picker will hide emoji it can’t display.</span>`}
-    </div>
-    <div class="emo-cats">${EMO.groups.map((g, i) => `<button type="button" class="btn small" data-emo-cat="${i}" title="${esc(g.n)}">${GROUP_ICONS[g.n] || '•'} <span>${esc(g.n)}</span></button>`).join('')}</div>
+    <div class="emo-top"><label class="emo-search">${ic('magnifying-glass')}<input type="text" id="emo-q" placeholder="Search icons: dog, pizza, star, soccer…" autocomplete="off"></label></div>
+    <div class="emo-cats">${groups.map((g, i) => `<button type="button" class="btn small" data-emo-cat="${i}" title="${esc(g.n)}">${ic(g.i)}<span>${esc(g.n)}</span></button>`).join('')}</div>
     <div class="emo-grid" id="emo-grid"></div>
-    <div class="emo-foot"><span id="emo-hover" class="hint">Hover an emoji to see its name</span></div>`, {});
+    <div class="emo-foot"><span id="emo-hover" class="hint">Point at an icon to see its name</span></div>`, {});
   bg.classList.add('emo-dlg');
   const grid = $('#emo-grid', bg);
-  const cell = x => `<button type="button" class="emo${dev && x[2] > dev ? ' unsup' : ''}${x[0] === current ? ' cur' : ''}" data-e="${esc(x[0])}" title="${esc(x[1])}${dev && x[2] > dev ? ' — not supported on your iPad (Emoji ' + x[2] + ')' : ''}">${x[0]}</button>`;
-  const keep = x => !onlyDevice || !dev || x[2] <= dev;
+  const cell = n => `<button type="button" class="emo${n === cur ? ' cur' : ''}" data-e="${esc(n)}" title="${esc(n.replace(/-/g, ' '))}">${ic(n)}</button>`;
   function draw() {
     const q = $('#emo-q', bg).value.trim().toLowerCase();
-    let h = '';
     if (q) {
-      const words = q.split(/\s+/);
-      const hits = [];
-      EMO.groups.forEach(g => g.e.forEach(x => { if (keep(x) && words.every(w => x[1].includes(w) || g.n.toLowerCase().includes(w))) hits.push(x); }));
-      h = hits.length ? `<div class="emo-h">${hits.length} match${hits.length === 1 ? '' : 'es'}</div><div class="emo-set">${hits.map(cell).join('')}</div>` : '<div class="empty">No emoji match that search.</div>';
-    } else {
-      const rec = recentEmoji();
-      if (rec.length) h += `<div class="emo-h">Recently used</div><div class="emo-set">${rec.map(e => cell([e, 'recent', 0])).join('')}</div>`;
-      EMO.groups.forEach((g, i) => {
-        const list = g.e.filter(keep);
-        if (list.length) h += `<div class="emo-h" id="emo-g${i}">${GROUP_ICONS[g.n] || ''} ${esc(g.n)} <span class="muted">${list.length}</span></div><div class="emo-set">${list.map(cell).join('')}</div>`;
+      withAllIcons(all => {
+        if ($('#emo-q', bg).value.trim().toLowerCase() !== q) return;
+        const words = q.split(/\s+/), hits = [];
+        all.forEach(x => { const hay = x[0] + ' ' + x[1]; if (words.every(w => hay.indexOf(w) >= 0)) { hits.push(x[0]); PSIcon.add(x[0], x[2]); } });
+        grid.innerHTML = hits.length ? `<div class="emo-h">${hits.length} match${hits.length === 1 ? '' : 'es'}</div><div class="emo-set">${hits.slice(0, 240).map(cell).join('')}</div>` : '<div class="empty">No icons match that search.</div>';
+        grid.scrollTop = 0;
       });
+      return;
     }
-    grid.innerHTML = h;
-    grid.scrollTop = 0;
+    let h = '';
+    const rec = recentIcons();
+    if (rec.length) h += `<div class="emo-h">Recently used</div><div class="emo-set">${rec.map(cell).join('')}</div>`;
+    groups.forEach((g, i) => { h += `<div class="emo-h" id="emo-g${i}">${esc(g.n)}</div><div class="emo-set">${g.e.filter(n => PSIcon.has(n)).map(cell).join('')}</div>`; });
+    grid.innerHTML = h; grid.scrollTop = 0;
   }
   draw();
   $('#emo-q', bg).addEventListener('input', draw);
-  const only = $('#emo-only', bg);
-  if (only) only.addEventListener('change', () => { onlyDevice = only.checked; draw(); });
   $$('[data-emo-cat]', bg).forEach(b => b.onclick = () => {
     $('#emo-q', bg).value = ''; draw();
     const t = $('#emo-g' + b.dataset.emoCat, bg);
     if (t) grid.scrollTop = t.offsetTop - grid.offsetTop;
   });
-  grid.addEventListener('mouseover', e => { const b = e.target.closest('.emo'); if (b) $('#emo-hover', bg).textContent = b.dataset.e + '  ' + b.title; });
+  grid.addEventListener('mouseover', e => { const b = e.target.closest('.emo'); if (b) $('#emo-hover', bg).textContent = b.title; });
   grid.addEventListener('click', e => {
     const b = e.target.closest('.emo'); if (!b) return;
-    pushRecent(b.dataset.e); onPick(b.dataset.e); bg.remove();
+    pushRecent(b.dataset.e); onPick('ph:' + b.dataset.e); bg.remove();
   });
   $('#emo-q', bg).focus();
 }
-// Any emoji button anywhere in the admin opens the picker for its text box.
+// ---------------------------------------------------------------- emoji → icons
+// Admin text was written with emoji in it (buttons, headings, tips) and saved
+// data can hold emoji too (chore and list icons from older versions). As
+// things appear on screen, each emoji is drawn as the matching icon instead,
+// in the same colour as the text around it.
+const EMOJI_RE = /(?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}[\uFE0E\uFE0F]?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}[\uFE0E\uFE0F]?\p{Emoji_Modifier}?)*)|[☰✕✓＋]/gu;
+const KEEP_TEXT = /^[©®™]\uFE0F?$/;
+const SYMBOL_ICON = { '☰': 'list', '✕': 'x', '✓': 'check', '✔': 'check', '✔️': 'check', '＋': 'plus', '↗': 'arrow-up-right', '↗️': 'arrow-up-right', '▶': 'play', '▶️': 'play', '⚠': 'warning', '⚠️': 'warning', '↔': 'arrows-left-right', '↔️': 'arrows-left-right', '⬆️': 'arrow-up', '⬆': 'arrow-up', '⬇️': 'arrow-down', '⬇': 'arrow-down', '💔': 'heart-break', '🌆': 'buildings', '👨‍👩‍👧': 'users-three' };
+const SKIP_TAGS = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, PRE: 1, CODE: 1, SVG: 1, svg: 1, use: 1 };
+function iconName(e) { return SYMBOL_ICON[e] || SYMBOL_ICON[e.replace(/\uFE0F/g, '')] || PSIcon.nameFor(e, 'sparkle'); }
+function iconizeText(node) {
+  const t = node.nodeValue;
+  EMOJI_RE.lastIndex = 0;
+  if (!EMOJI_RE.test(t)) return;
+  const par = node.parentNode;
+  if (!par) return;
+  if (par.nodeName === 'OPTION' || par.nodeName === 'TITLE') { // can't hold pictures: just drop the emoji
+    node.nodeValue = t.replace(EMOJI_RE, m => KEEP_TEXT.test(m) ? m : '').replace(/^\s+/, ''); return;
+  }
+  const frag = document.createDocumentFragment();
+  let last = 0, m;
+  EMOJI_RE.lastIndex = 0;
+  while ((m = EMOJI_RE.exec(t))) {
+    if (KEEP_TEXT.test(m[0])) continue;
+    let before = t.slice(last, m.index), at = 'eic-m';
+    if (!before.trim()) at = 'eic-l'; else if (!t.slice(m.index + m[0].length).trim()) at = 'eic-t';
+    if (at === 'eic-t') before = before.replace(/\s+$/, '');
+    if (before) frag.appendChild(document.createTextNode(before));
+    const w = document.createElement('span'); w.className = 'eic ' + at; w.innerHTML = ic(iconName(m[0]));
+    frag.appendChild(w);
+    last = m.index + m[0].length;
+    if (at === 'eic-l' && t[last] === ' ') last++;
+  }
+  if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
+  par.replaceChild(frag, node);
+}
+function iconize(root) {
+  if (!root || !window.PSIcon) return;
+  if (root.nodeType === 3) { if (!skipNode(root.parentNode)) iconizeText(root); return; }
+  if (root.nodeType !== 1 || skipNode(root)) return;
+  ['placeholder', 'title', 'aria-label'].forEach(a => $$('[' + a + ']', root).concat(root.hasAttribute && root.hasAttribute(a) ? [root] : []).forEach(el => {
+    const v = el.getAttribute(a); EMOJI_RE.lastIndex = 0;
+    if (v && EMOJI_RE.test(v)) el.setAttribute(a, v.replace(EMOJI_RE, m => KEEP_TEXT.test(m) ? m : '').replace(/\s{2,}/g, ' ').trim());
+  }));
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => skipNode(n.parentNode) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const list = []; let n; while ((n = walk.nextNode())) list.push(n);
+  list.forEach(iconizeText);
+}
+function skipNode(el) {
+  for (; el && el !== document.body; el = el.parentNode) {
+    if (SKIP_TAGS[el.nodeName] || (el.classList && (el.classList.contains('no-ic') || el.classList.contains('xterm'))) || el.isContentEditable) return true;
+  }
+  return false;
+}
+new MutationObserver(muts => muts.forEach(mu => {
+  if (mu.type === 'characterData') iconize(mu.target);
+  else mu.addedNodes.forEach(iconize);
+})).observe(document.body, { childList: true, subtree: true, characterData: true });
+document.addEventListener('DOMContentLoaded', () => iconize(document.body));
+iconize(document.body);
+document.title = document.title.replace(EMOJI_RE, '').trim();
+
+// Any icon button anywhere in the admin opens the picker for its field.
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-emo-for]');
   if (!btn) return;
   e.preventDefault();
   const input = document.getElementById(btn.dataset.emoFor);
-  openEmojiPicker(input.value, emo => {
-    input.value = emo;
-    btn.textContent = emo;
+  openEmojiPicker(input.value, v => {
+    input.value = v;
+    btn.innerHTML = uic(v);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
-});
-document.addEventListener('input', e => {
-  // keep the big button in sync when someone pastes into the small box
-  if (!e.target.classList.contains('emo-text')) return;
-  const btn = document.querySelector(`[data-emo-for="${e.target.id}"]`);
-  if (btn) btn.innerHTML = e.target.value ? esc(e.target.value) : '<span class="emo-ph">＋</span>';
 });
 
 // ---------------------------------------------------------------- collection definitions
@@ -417,7 +498,7 @@ const COLS = {
     title: 'Family', icon: '👨‍👩‍👧‍👦', single: 'family member',
     lead: 'Profiles color-code calendar events and own chores, stars and rewards.',
     fields: [
-      { k: 'name', l: 'Name' }, { k: 'avatar', l: 'Emoji (used when there’s no photo)', t: 'emoji', def: '🙂' },
+      { k: 'name', l: 'Name' },
       { k: 'color', l: 'Color', t: 'color', def: '#5b7cfa' }, { k: 'birthday', l: 'Birthday', t: 'mdy', hint: 'mm/dd/yyyy · shows on the calendar every year' },
       { k: 'stars', l: 'Stars', t: 'number', def: 0, min: 0 }
     ],
@@ -674,7 +755,7 @@ function editItem(col, item) {
   const photoRow = col === 'members' ? `<div class="rc-photo-row av-row"><span class="av-prev" id="av-prev"></span>
       <div><label class="btn small">Choose photo<input type="file" id="av-file" accept="image/*" hidden></label>
       <button class="btn small ghost danger ${obj.photo ? '' : 'hidden'}" id="av-rm" type="button">Remove photo</button>
-      <div class="hint" style="color:var(--muted);font-size:12px;margin-top:6px">Optional. Shown instead of the emoji everywhere on the dashboard. It’s cropped to a circle automatically.</div></div></div>` : '';
+      <div class="hint" style="color:var(--muted);font-size:12px;margin-top:6px">Optional. Shown instead of the initials everywhere on the dashboard. It’s cropped to a circle automatically.</div></div></div>` : '';
   const dlg = dialog((item ? 'Edit ' : 'New ') + def.single, `${photoRow}<div class="formroot">${formHtml(def.fields, obj)}</div>${def.dialogExtra || ''}`, {
     onSave: async body => {
       const badDate = $$('[data-t="mdy"]', body).find(el => el.value.trim() && !parseMdy(el.value));
@@ -702,11 +783,12 @@ function editItem(col, item) {
     const draw = () => {
       const src = avFile ? URL.createObjectURL(avFile) : (!avRemove && obj.photo) || '';
       const color = ($('[data-k=color]', dlg) || {}).value || obj.color || '#5b7cfa';
-      const emo = ($('[data-k=avatar]', dlg) || {}).value || obj.avatar || '🙂';
-      prev.style.borderColor = color;
+      const name = ($('[data-k=name]', dlg) || {}).value || obj.name || '?';
+      prev.style.borderColor = 'transparent';
       prev.style.backgroundImage = src ? `url('${src}')` : '';
-      prev.style.backgroundColor = src ? '' : color + '22';
-      prev.textContent = src ? '' : emo;
+      prev.style.backgroundColor = src ? '' : color;
+      prev.style.color = inkOn(color);
+      prev.textContent = src ? '' : initials(name);
       $('#av-rm', dlg).classList.toggle('hidden', !src);
     };
     $('#av-file', dlg).onchange = e => { const f = e.target.files[0]; if (f) { avFile = f; avRemove = false; draw(); } };
@@ -787,7 +869,7 @@ function groupedPage(c, { title, lead, groups, keys, onSave, after }) {
   const card = g => {
     const on = g.toggle ? !!getPath(obj, g.toggle) : true;
     return `<section class="set-card${g.wide ? ' wide' : ''}${on ? '' : ' off'}" data-card="${g.id}" data-kw="${esc(g.keywords || '')}">
-      <header><span class="ic">${g.icon}</span><div class="tt"><h2>${esc(g.title)}</h2>${g.desc ? `<p>${g.desc}</p>` : ''}</div>
+      <header><span class="ic">${String(g.icon).indexOf('ph:') === 0 ? uic(g.icon) : g.icon}</span><div class="tt"><h2>${esc(g.title)}</h2>${g.desc ? `<p>${g.desc}</p>` : ''}</div>
         ${g.toggle ? `<label class="sw big" title="On / off"><input type="checkbox" data-k="${g.toggle}" data-t="checkbox" data-card-toggle ${on ? 'checked' : ''}><i></i></label>` : ''}</header>
       <div class="set-body"><div class="form-grid">${(g.fields || []).map(f => cardField(f, obj)).join('')}</div>${g.extra || ''}</div></section>`;
   };
@@ -974,33 +1056,55 @@ SECTIONS.layout = c => {
 
 SECTIONS.appearance = c => {
   const photoOpts = () => [['', 'None']].concat(DB.photos.map(p => [p.id, p.original || p.file]));
-  settingsPage(c, '🎨 Appearance', 'Colors, fonts and sizing for the tablet. “Auto” switches to dark mode during the sleep schedule.', [
-    { k: 'title', l: 'Dashboard name' },
-    { k: 'theme.mode', l: 'Theme', t: 'select', o: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto (dark at night)']] },
-    { k: 'theme.accent', l: 'Accent color', t: 'color' },
-    { k: 'theme.background', l: 'Background color', t: 'color' },
-    { k: 'theme.surface', l: 'Card color', t: 'color' },
-    { k: 'theme.text', l: 'Text color', t: 'color' },
-    { k: 'theme.navSide', l: 'Menu side', t: 'select', def: 'left', o: [['left', 'Left'], ['right', 'Right']], hint: 'Which side of the dashboard the menu is on. On a tall (portrait) screen or a phone it stays along the bottom. To change one screen only, add ?menu=left or ?menu=right to its address.' },
-    { k: 'theme.navTextOn', l: 'Own color for the menu text', t: 'checkbox', hint: 'The labels in the dashboard’s menu (and its clock). Nothing else changes. The page you’re on keeps the normal text color so it stays readable on its highlight.' },
-    { k: 'theme.navText', l: 'Menu text color', t: 'color', def: '#6b7280', show: o => !!(o.theme && o.theme.navTextOn) },
-    { k: 'theme.backgroundImage', l: 'Background photo', t: 'select', o: photoOpts },
-    { k: 'theme.font', l: 'Font', t: 'select', o: [['system', 'System (San Francisco)'], ['rounded', 'Rounded'], ['serif', 'Serif'], ['mono', 'Monospace']] },
-    { k: 'theme.fontScale', l: 'Text size', t: 'number', step: 0.05, min: 0.6, max: 1.8, hint: '1 = default. Increase for viewing from across the room.' },
-    { k: 'theme.radius', l: 'Corner roundness (px)', t: 'number', min: 0, max: 40 }
-  ], ['title', 'theme']);
-  c.insertAdjacentHTML('beforeend', `<h2 style="margin-top:30px">Presets</h2><div class="row">${[
-    ['Warm linen', { accent: '#5b7cfa', background: '#f6f4ef', surface: '#ffffff', text: '#22223b' }],
-    ['Sage', { accent: '#2f855a', background: '#eef3ec', surface: '#ffffff', text: '#1f2d24' }],
-    ['Blush', { accent: '#d6457a', background: '#fbf1f2', surface: '#ffffff', text: '#3a2230' }],
-    ['Ocean', { accent: '#0077b6', background: '#eaf4fa', surface: '#ffffff', text: '#0b2638' }],
-    ['Sunshine', { accent: '#f29e05', background: '#fff8e6', surface: '#ffffff', text: '#3a2c05' }],
-    ['Midnight', { accent: '#8b9cff', background: '#12141c', surface: '#1f2230', text: '#eceef6', mode: 'dark' }]
-  ].map(([n, t]) => `<button class="btn" data-preset='${JSON.stringify(t)}'><span class="dot" style="background:${t.background};border:2px solid ${t.accent}"></span>${n}</button>`).join('')}</div>
-  <h2 style="margin-top:30px">Live preview</h2><iframe class="preview-frame" src="/" style="max-width:900px"></iframe>`);
-  $$('[data-preset]', c).forEach(b => b.onclick = async () => {
-    const t = JSON.parse(b.dataset.preset);
-    await saveSettings({ theme: Object.assign({ mode: 'light' }, t) }, 'Theme applied'); render();
+  const PRESETS = [['sky', 'Sky'], ['mint', 'Mint'], ['amber', 'Amber'], ['violet', 'Violet'], ['rose', 'Rose'], ['graphite', 'Graphite']];
+  const swatches = `<div class="look-sw">${PRESETS.map(([id, n]) => `<button type="button" class="look-p" data-look-p="${id}" title="${n}">
+      <span class="lp-dot" style="background:linear-gradient(135deg, ${LOOK_ACCENT[id][0]} 50%, ${LOOK_ACCENT[id][1]} 50%)"></span><span>${n}</span></button>`).join('')}</div>`;
+  groupedPage(c, {
+    title: 'Appearance',
+    lead: 'How the dashboard looks. Changes show on every screen after you save. The preview at the bottom updates when you save.',
+    keys: ['title', 'theme', 'look'],
+    groups: [
+      { id: 'look', icon: '🎨', title: 'Look', keywords: 'light dark auto night mode color preset accent glass blur font geist',
+        desc: 'Light, dark, or Auto (dark during the sleep schedule), plus the accent colour used for highlights and buttons.',
+        fields: [
+          { k: 'look.mode', l: 'Mode', t: 'select', def: 'auto', o: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto (dark at night)']] },
+          { k: 'look.preset', l: 'Colour', t: 'select', def: 'sky', o: PRESETS },
+          { k: 'look.glass', l: 'Glass (0 solid, 1 clearest)', t: 'number', step: 0.05, min: 0, max: 1, def: 0.7, hint: 'How see-through the panels are over the background.' },
+          { k: 'look.font', l: 'Font', t: 'select', def: 'geist', o: [['geist', 'Geist (default)'], ['system', 'System'], ['rounded', 'Rounded'], ['serif', 'Serif'], ['mono', 'Monospace']] }
+        ],
+        extra: swatches },
+      { id: 'own', icon: 'ph:paint-brush', title: 'Your own colours', toggle: 'look.custom', keywords: 'custom accent background panel card text color',
+        desc: 'Turn on to pick the exact colours instead of the preset. Turn off to go back to the preset.',
+        fields: [
+          { k: 'look.accent', l: 'Accent', t: 'color', def: '#3b6ef5' },
+          { k: 'look.background', l: 'Background', t: 'color', def: '#eef1f6' },
+          { k: 'look.panel', l: 'Panels', t: 'color', def: '#ffffff' },
+          { k: 'look.text', l: 'Text', t: 'color', def: '#0f172a' }
+        ] },
+      { id: 'menu', icon: '🧭', title: 'Menu', keywords: 'menu side left right nav text color',
+        desc: 'Where the dashboard’s menu sits, and its text colour.',
+        fields: [
+          { k: 'theme.navSide', l: 'Menu side', t: 'select', def: 'left', o: [['left', 'Left'], ['right', 'Right']], hint: 'On a tall (portrait) screen or a phone it stays along the bottom. To change one screen only, add ?menu=left or ?menu=right to its address.' },
+          { k: 'theme.navTextOn', l: 'Own colour for the menu text', t: 'checkbox', hint: 'The labels in the menu and its clock. Nothing else changes.' },
+          { k: 'theme.navText', l: 'Menu text colour', t: 'color', def: '#6b7280', show: o => !!(o.theme && o.theme.navTextOn) }
+        ] },
+      { id: 'text', icon: '🔤', title: 'Name, text and shape', keywords: 'title name size font scale corner radius round background photo',
+        desc: 'The dashboard’s name, text size, how round the corners are, and an optional background photo (shown softly blurred behind the panels).',
+        fields: [
+          { k: 'title', l: 'Dashboard name' },
+          { k: 'theme.fontScale', l: 'Text size', t: 'number', step: 0.05, min: 0.6, max: 1.8, def: 1, hint: '1 = default. Bigger for viewing across the room.' },
+          { k: 'theme.radius', l: 'Corner roundness (px)', t: 'number', min: 0, max: 40, def: 22 },
+          { k: 'theme.backgroundImage', l: 'Background photo', t: 'select', o: photoOpts }
+        ] }
+    ],
+    after: (c, root, dirty) => {
+      const sel = $('[data-k="look.preset"]', root);
+      const mark = () => $$('[data-look-p]', root).forEach(b => b.classList.toggle('on', b.dataset.lookP === sel.value));
+      $$('[data-look-p]', root).forEach(b => b.onclick = () => { sel.value = b.dataset.lookP; sel.dispatchEvent(new Event('change', { bubbles: true })); });
+      root.addEventListener('change', () => { mark(); try { applyLook(readForm(root, JSON.parse(JSON.stringify(DB.settings))).look); } catch (e) {} });
+      mark();
+      c.insertAdjacentHTML('beforeend', `<h2 style="margin-top:30px">Preview</h2><iframe class="preview-frame" src="/" style="max-width:960px"></iframe>`);
+    }
   });
 };
 
@@ -1065,7 +1169,7 @@ SECTIONS.settings = c => {
         ] },
       { keywords: 'appearance colors theme menu backup restore windows tabs', id: 'more', icon: '🧭', title: 'More settings', desc: 'Other pages with settings.',
         extra: `<div class="set-links">
-          <a href="#appearance">🎨 Appearance <span>colors, fonts, menu text</span></a>
+          <a href="#appearance">🎨 Appearance <span>light or dark, colours, fonts, menu</span></a>
           <a href="#sleep">🌙 Sleep &amp; screensaver <span>photo frame, dimming, night</span></a>
           <a href="#tabs">🗂️ Navigation tabs <span>which pages show in the menu</span></a>
           <a href="#backup">💾 Backup &amp; restore <span>save or move your data</span></a>

@@ -742,7 +742,15 @@ app.get('/api/admin/db', (req, res) => {
 // ---- Windows install: the address to open on tablets, and a notice when a newer installer is out
 const PKG_VERSION = require('../package.json').version;
 let latestRelease = null;
-function newer(a, b) { const x = String(a).replace(/^v/, '').split('.').map(Number), y = String(b).replace(/^v/, '').split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
+// Is version a newer than b? A test version (2.0.0-beta.1) counts as older than its release (2.0.0).
+function newer(a, b) {
+  const parse = v => { const m = String(v).replace(/^v/, '').split('-'); return { n: m[0].split('.').map(Number), pre: m[1] || '' }; };
+  const x = parse(a), y = parse(b);
+  for (let i = 0; i < 3; i++) { if ((x.n[i] || 0) !== (y.n[i] || 0)) return (x.n[i] || 0) > (y.n[i] || 0); }
+  if (x.pre === y.pre) return false;
+  if (!x.pre) return true; if (!y.pre) return false;
+  return x.pre.localeCompare(y.pre, 'en', { numeric: true }) > 0;
+}
 async function checkRelease() {
   try {
     const r = await fetch('https://api.github.com/repos/Averexs/prisma-sky/releases/latest', { headers: { 'User-Agent': 'prisma-sky/' + PKG_VERSION, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000) });

@@ -4,6 +4,29 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.1 — 2026-12-22 (test version, `redesign` branch)
+
+A new look for the dashboard and the admin pages. Published only as `ghcr.io/averexs/prisma-sky:redesign`; `:latest` stays on 1.29. You can switch back to `:latest` at any time. Your data stays as it is, with one exception: an icon you pick in the new icon picker is saved as an icon name (such as `ph:bed`), which the older version shows as text until you pick an emoji there again.
+
+### Changed
+- **New design** for every dashboard page and every admin page: soft glass panels over a gentle glow, the Geist font, thin numbers on the clock, and more room between things.
+- **Icons instead of emoji.** Every icon is now a Phosphor icon (phosphoricons.com), all in one colour that follows the theme. Emoji you picked before (chores, lists, rewards, countdowns, tabs) show as the closest icon. They are not changed in your data, so the older version still shows them as emoji.
+- **Icon picker** (dashboard and admin) replaces the emoji picker. It has groups such as Home & chores and Food, and a search box with all 1,500 Phosphor icons.
+- **Family members show their initials** in their colour when they have no photo, everywhere. The member emoji field is gone.
+- **Chores** have progress rings for each person, on the Chores page and the Today's Chores widget.
+- **Coming Up** shows the start time, a colour bar, then the title with who it's for and where.
+- **Calendar** events are tinted with their colour.
+- **Admin** follows the dashboard's light or dark mode. Auto follows the device you're using.
+
+### Added
+- **Appearance → Look:** Light, Dark or Auto (dark at night); six colour presets (Sky, Mint, Amber, Violet, Rose, Graphite); how see-through the panels are; the font.
+- **Appearance → Your own colours:** pick the exact accent, background, panel and text colours. Turn it off to go back to the preset.
+- **Background photo** is now shown softly blurred behind the panels.
+- **Old iPads (iOS 10 and earlier)** get a simpler version of the look, with solid panels and no blur or glow, so scrolling stays smooth.
+
+### Fixed
+- The update check now treats a test version (2.0.0-beta.1) as older than its release (2.0.0), so you're told when the final version is out.
+
 ## 1.29.0 — 2026-12-21
 
 ### Added

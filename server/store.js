@@ -36,6 +36,17 @@ function defaultSettings() {
       radius: 18,
       font: 'system'           // system | rounded | serif
     },
+    // The 2.0 design's look. Kept apart from "theme" so an older Prisma Sky
+    // still finds its own colours if you switch back.
+    look: {
+      mode: 'auto',            // light | dark | auto (dark while the dashboard sleeps)
+      preset: 'sky',           // colour preset (see PRESETS in the dashboard)
+      custom: false,           // "Your own colours": use the colours below instead of the preset
+      accent: '',              // '' = the preset's; otherwise one colour for both light and dark
+      background: '', panel: '', text: '',
+      glass: 0.7,              // 0 = solid panels … 1 = very see-through
+      font: 'geist'            // geist | system | rounded | serif | mono
+    },
     location: { name: 'New York, NY', lat: 40.7128, lon: -74.006, units: 'fahrenheit' },
     sleep: { enabled: true, start: '22:00', end: '06:30', mode: 'clock', wakeMinutes: 2 },
     dimming: { enabled: false, start: '20:00', end: '07:00', level: 40, brightenOnTap: false }, // night dimming: level = % brightness kept // clock | black | dim | photos | off (Pi turns the monitor off)
