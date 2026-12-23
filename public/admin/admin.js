@@ -109,7 +109,7 @@ async function api(method, url, body) {
 }
 async function reload() { DB = await api('GET', '/api/admin/db'); if (window.PrismaOSK) window.PrismaOSK.setMode(DB.settings.keyboard || 'auto'); applyLook(); }
 // The admin wears the same look as the dashboard: light or dark (Auto follows
-// this device's setting here), with the same accent colour.
+// this device's setting here), with the same accent color.
 const LOOK_ACCENT = { sky: ['#8ab4ff', '#3b6ef5'], mint: ['#7ee0c3', '#0f9f7a'], amber: ['#ffb86b', '#d9691a'], violet: ['#c4a5ff', '#7c5cf0'], rose: ['#ff9fb6', '#d63d68'], graphite: ['#e6eaf2', '#1e293b'] };
 const darkQuery = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
 function applyLook(L) {
@@ -310,7 +310,7 @@ function readForm(root, base) {
   Object.keys(multi).forEach(k => setPath(out, k, multi[k]));
   return out;
 }
-function wireForm(root, fields, obj, onChange) {
+function wireForm(root, fields, obj, onChange, redraw) {
   root.addEventListener('input', e => {
     if (e.target.dataset.t === 'mdy' && !(e.inputType || '').startsWith('delete')) {
       // add the slashes as you type: 0312 → 03/12/
@@ -328,7 +328,8 @@ function wireForm(root, fields, obj, onChange) {
       // changes would steal focus from the next field the user taps.
       if (!(e.target.tagName === 'SELECT' || e.target.type === 'checkbox')) return;
       const cur = readForm(root, obj);
-      root.querySelector('.form-grid').outerHTML = formHtml(fields, cur);
+      if (redraw) redraw(cur); // grouped pages redraw each card with its own fields
+      else root.querySelector('.form-grid').outerHTML = formHtml(fields, cur);
       onChange && onChange(cur);
     });
   }
@@ -420,7 +421,7 @@ function openEmojiPicker(current, onPick) {
 // Admin text was written with emoji in it (buttons, headings, tips) and saved
 // data can hold emoji too (chore and list icons from older versions). As
 // things appear on screen, each emoji is drawn as the matching icon instead,
-// in the same colour as the text around it.
+// in the same color as the text around it.
 const EMOJI_RE = /(?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}[\uFE0E\uFE0F]?\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}[\uFE0E\uFE0F]?\p{Emoji_Modifier}?)*)|[☰✕✓＋]/gu;
 const KEEP_TEXT = /^[©®™]\uFE0F?$/;
 const SYMBOL_ICON = { '☰': 'list', '✕': 'x', '✓': 'check', '✔': 'check', '✔️': 'check', '＋': 'plus', '↗': 'arrow-up-right', '↗️': 'arrow-up-right', '▶': 'play', '▶️': 'play', '⚠': 'warning', '⚠️': 'warning', '↔': 'arrows-left-right', '↔️': 'arrows-left-right', '⬆️': 'arrow-up', '⬆': 'arrow-up', '⬇️': 'arrow-down', '⬇': 'arrow-down', '💔': 'heart-break', '🌆': 'buildings', '👨‍👩‍👧': 'users-three' };
@@ -880,7 +881,10 @@ function groupedPage(c, { title, lead, groups, keys, onSave, after }) {
     <p class="hint set-none hidden" id="set-none">No settings match.</p>
     <div class="save-bar"><span id="save-state" class="hint">All changes saved</span><button class="btn primary" id="save">Save changes</button></div>`;
   const root = $('.formroot', c);
-  wireForm(root, groups.flatMap(g => g.fields || []), obj, cur => Object.assign(obj, cur));
+  const cardGrid = (g, o) => `<div class="form-grid">${(g.fields || []).map(f => cardField(f, o)).join('')}</div>`;
+  wireForm(root, groups.flatMap(g => g.fields || []), obj, cur => Object.assign(obj, cur), cur => {
+    groups.forEach(g => { const grid = root.querySelector(`[data-card="${g.id}"] .set-body > .form-grid`); if (grid) grid.outerHTML = cardGrid(g, cur); });
+  });
   let dirty = false;
   const mark = v => { dirty = v; $('#save-state', c).textContent = v ? 'You have unsaved changes' : 'All changes saved'; c.querySelector('.save-bar').classList.toggle('dirty', v); };
   root.addEventListener('input', () => mark(true));
@@ -1065,16 +1069,16 @@ SECTIONS.appearance = c => {
     keys: ['title', 'theme', 'look'],
     groups: [
       { id: 'look', icon: '🎨', title: 'Look', keywords: 'light dark auto night mode color preset accent glass blur font geist',
-        desc: 'Light, dark, or Auto (dark during the sleep schedule), plus the accent colour used for highlights and buttons.',
+        desc: 'Light, dark, or Auto (dark during the sleep schedule), plus the accent color used for highlights and buttons.',
         fields: [
           { k: 'look.mode', l: 'Mode', t: 'select', def: 'auto', o: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto (dark at night)']] },
-          { k: 'look.preset', l: 'Colour', t: 'select', def: 'sky', o: PRESETS },
+          { k: 'look.preset', l: 'Color', t: 'select', def: 'sky', o: PRESETS },
           { k: 'look.glass', l: 'Glass (0 solid, 1 clearest)', t: 'number', step: 0.05, min: 0, max: 1, def: 0.7, hint: 'How see-through the panels are over the background.' },
           { k: 'look.font', l: 'Font', t: 'select', def: 'geist', o: [['geist', 'Geist (default)'], ['system', 'System'], ['rounded', 'Rounded'], ['serif', 'Serif'], ['mono', 'Monospace']] }
         ],
         extra: swatches },
-      { id: 'own', icon: 'ph:paint-brush', title: 'Your own colours', toggle: 'look.custom', keywords: 'custom accent background panel card text color',
-        desc: 'Turn on to pick the exact colours instead of the preset. Turn off to go back to the preset.',
+      { id: 'own', icon: 'ph:paint-brush', title: 'Your own colors', toggle: 'look.custom', keywords: 'custom accent background panel card text color',
+        desc: 'Turn on to pick the exact colors instead of the preset. Turn off to go back to the preset.',
         fields: [
           { k: 'look.accent', l: 'Accent', t: 'color', def: '#3b6ef5' },
           { k: 'look.background', l: 'Background', t: 'color', def: '#eef1f6' },
@@ -1082,11 +1086,11 @@ SECTIONS.appearance = c => {
           { k: 'look.text', l: 'Text', t: 'color', def: '#0f172a' }
         ] },
       { id: 'menu', icon: '🧭', title: 'Menu', keywords: 'menu side left right nav text color',
-        desc: 'Where the dashboard’s menu sits, and its text colour.',
+        desc: 'Where the dashboard’s menu sits, and its text color.',
         fields: [
           { k: 'theme.navSide', l: 'Menu side', t: 'select', def: 'left', o: [['left', 'Left'], ['right', 'Right']], hint: 'On a tall (portrait) screen or a phone it stays along the bottom. To change one screen only, add ?menu=left or ?menu=right to its address.' },
-          { k: 'theme.navTextOn', l: 'Own colour for the menu text', t: 'checkbox', hint: 'The labels in the menu and its clock. Nothing else changes.' },
-          { k: 'theme.navText', l: 'Menu text colour', t: 'color', def: '#6b7280', show: o => !!(o.theme && o.theme.navTextOn) }
+          { k: 'theme.navTextOn', l: 'Own color for the menu text', t: 'checkbox', hint: 'The labels in the menu and its clock. Nothing else changes.' },
+          { k: 'theme.navText', l: 'Menu text color', t: 'color', def: '#6b7280', show: o => !!(o.theme && o.theme.navTextOn) }
         ] },
       { id: 'text', icon: '🔤', title: 'Name, text and shape', keywords: 'title name size font scale corner radius round background photo',
         desc: 'The dashboard’s name, text size, how round the corners are, and an optional background photo (shown softly blurred behind the panels).',
@@ -1098,9 +1102,9 @@ SECTIONS.appearance = c => {
         ] }
     ],
     after: (c, root, dirty) => {
-      const sel = $('[data-k="look.preset"]', root);
-      const mark = () => $$('[data-look-p]', root).forEach(b => b.classList.toggle('on', b.dataset.lookP === sel.value));
-      $$('[data-look-p]', root).forEach(b => b.onclick = () => { sel.value = b.dataset.lookP; sel.dispatchEvent(new Event('change', { bubbles: true })); });
+      const sel = () => $('[data-k="look.preset"]', root);
+      const mark = () => $$('[data-look-p]', root).forEach(b => b.classList.toggle('on', b.dataset.lookP === sel().value));
+      $$('[data-look-p]', root).forEach(b => b.onclick = () => { const x = sel(); x.value = b.dataset.lookP; x.dispatchEvent(new Event('change', { bubbles: true })); });
       root.addEventListener('change', () => { mark(); try { applyLook(readForm(root, JSON.parse(JSON.stringify(DB.settings))).look); } catch (e) {} });
       mark();
       c.insertAdjacentHTML('beforeend', `<h2 style="margin-top:30px">Preview</h2><iframe class="preview-frame" src="/" style="max-width:960px"></iframe>`);
@@ -1169,7 +1173,7 @@ SECTIONS.settings = c => {
         ] },
       { keywords: 'appearance colors theme menu backup restore windows tabs', id: 'more', icon: '🧭', title: 'More settings', desc: 'Other pages with settings.',
         extra: `<div class="set-links">
-          <a href="#appearance">🎨 Appearance <span>light or dark, colours, fonts, menu</span></a>
+          <a href="#appearance">🎨 Appearance <span>light or dark, colors, fonts, menu</span></a>
           <a href="#sleep">🌙 Sleep &amp; screensaver <span>photo frame, dimming, night</span></a>
           <a href="#tabs">🗂️ Navigation tabs <span>which pages show in the menu</span></a>
           <a href="#backup">💾 Backup &amp; restore <span>save or move your data</span></a>

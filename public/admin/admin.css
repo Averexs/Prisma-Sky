@@ -397,7 +397,7 @@ input.bad { border-color: var(--danger, #d33) !important; box-shadow: 0 0 0 3px 
 
 /* =====================================================================
    PRISMA SKY 2.0 DESIGN (admin)
-   Same look as the dashboard: Geist, one-colour Phosphor icons, soft glass
+   Same look as the dashboard: Geist, one-color Phosphor icons, soft glass
    panels. Light and dark follow Appearance → Look (Auto = this device).
    ===================================================================== */
 body, body.light {

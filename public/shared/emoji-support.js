@@ -1,6 +1,6 @@
 /* Detect the newest emoji version this device can draw (ES5, runs on old iPads).
  * Each emoji version has a sample emoji; we draw it on a canvas and check that
- * it came out as a single colour glyph (unsupported emoji render as an empty
+ * it came out as a single color glyph (unsupported emoji render as an empty
  * box, a monochrome symbol, or as several separate glyphs).
  */
 (function () {
@@ -17,7 +17,7 @@
     x.font = '32px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
     return x;
   }
-  function isColourGlyph(x, ch) {
+  function isColorGlyph(x, ch) {
     x.clearRect(0, 0, 48, 48);
     x.fillStyle = '#000';
     x.fillText(ch, 0, 4);
@@ -35,13 +35,13 @@
     var x = makeCtx();
     if (!x || !tests || !tests.length) return (cache = 0);
     var refW = x.measureText('😀').width; // 😀
-    if (!refW || !isColourGlyph(x, '😀')) return (cache = 0); // no colour emoji font at all
+    if (!refW || !isColorGlyph(x, '😀')) return (cache = 0); // no color emoji font at all
     var best = 1;
     for (var i = 0; i < tests.length; i++) {
       var v = tests[i][0], ch = tests[i][1];
       var w = x.measureText(ch).width;
       if (w > refW * 1.5) continue;            // sequence fell apart into several glyphs
-      if (isColourGlyph(x, ch)) best = Math.max(best, v);
+      if (isColorGlyph(x, ch)) best = Math.max(best, v);
     }
     return (cache = best);
   }

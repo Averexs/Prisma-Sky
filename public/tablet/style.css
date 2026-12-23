@@ -892,8 +892,8 @@ body.nav-right.landscape:not(.phone) .rc-top { padding-left: 0; padding-right: 0
 
 /* =====================================================================
    PRISMA SKY 2.0 DESIGN
-   Glass panels over a soft glow, Geist type, Phosphor icons in one colour.
-   Colours come from applyTheme() (look: light / dark / auto, preset, glass).
+   Glass panels over a soft glow, Geist type, Phosphor icons in one color.
+   Colors come from applyTheme() (look: light / dark / auto, preset, glass).
    Everything here still works on iOS 9: translucent panels instead of
    live blur, no CSS grid, no flex gap.
    ===================================================================== */
@@ -913,7 +913,7 @@ body.has-photo #bgphoto { display: block; }
 body.light #bgphoto:after { opacity: 0.35; }
 #app { z-index: 1; }
 
-/* icons: one colour; size with font-size or width/height */
+/* icons: one color; size with font-size or width/height */
 svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; fill: currentColor; flex-shrink: 0; }
 .num, .w-clock .time, .wx-now .t, .cd .d, .nav-clock { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 
@@ -958,7 +958,7 @@ body.light .seg span.on { background: #fff; box-shadow: 0 2px 8px rgba(30,41,59,
 .chip { background: var(--surface); border: 1px solid var(--edge); box-shadow: none; font-weight: 500; padding: 0.28rem 0.85rem 0.28rem 0.3rem; }
 .chip .av { width: 1.75rem; height: 1.75rem; line-height: 1.75rem; font-size: 0.72rem; }
 
-/* ---------- avatars (initials in the person's colour) ---------- */
+/* ---------- avatars (initials in the person's color) ---------- */
 .av { border: 0; font-weight: 600; font-size: 0.68rem; letter-spacing: 0.02em; margin-left: -0.35rem; box-shadow: 0 0 0 2px var(--surface-solid); }
 .av.lg { font-size: 1rem; line-height: 3rem; box-shadow: none; }
 .av.xl { font-size: 1.4rem; line-height: 4.4rem; box-shadow: none; }
@@ -997,7 +997,7 @@ body.light .seg span.on { background: #fff; box-shadow: 0 2px 8px rgba(30,41,59,
 .wx-days .day .ic { display: block; margin: 0.3rem 0; color: var(--icon); font-size: 1rem; }
 .wx-days .day .ic .ic { width: 1.6rem; height: 1.6rem; }
 
-/* agenda rows: time · colour bar · title */
+/* agenda rows: time · color bar · title */
 .ev.row { background: transparent; border-radius: 0; margin: 0; padding: 0.7rem 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
 .ev.row:last-child { border-bottom: 0; }
 .ev.row .when { width: 4.6rem; flex-shrink: 0; font-size: 0.88rem; color: var(--muted); padding-top: 0.12rem; font-variant-numeric: tabular-nums; }
@@ -1240,7 +1240,7 @@ body.lite #nav .nav-logo { background: none; box-shadow: none; }
 .cd .d { white-space: nowrap; line-height: 1; }
 .cd .d small { display: inline; margin-left: 0.3em; font-size: 0.42em; letter-spacing: 0.08em; vertical-align: 0.15em; }
 
-/* Text always uses the text colours, never the accent: an accent that suits a
+/* Text always uses the text colors, never the accent: an accent that suits a
    button can be hard to read as text on a panel. The accent stays on fills,
    ticks, rings and highlights. */
 .wh .more, .hint .link, .link, .rc-pill a { color: var(--text); }
@@ -1252,7 +1252,7 @@ body.lite #nav .nav-logo { background: none; box-shadow: none; }
 .alldone div, #toast .tic { color: var(--icon); }
 .link, .rc-pill a { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.18em; }
 
-/* ---------- weather: colourful pictures and a tint that follows the sky ---------- */
+/* ---------- weather: colorful pictures and a tint that follows the sky ---------- */
 .wxa { display: inline-block; width: 1em; height: 1em; vertical-align: middle; overflow: visible; }
 .wxa.inl { width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
 .w-weather .wx-now .ic { font-size: 1rem; margin-right: 0.7rem; }
@@ -1282,7 +1282,7 @@ body.light .wxa g[fill="url(#wxg-cloud)"] { fill: url(#wxg-cloudl); }
 
 /* ---------- buttons inside widgets ---------- */
 /* Header links ("Calendar", "Week", "19 Open") and in-widget actions look like
-   buttons: a soft pill in the panel's own tint, text in the text colour. */
+   buttons: a soft pill in the panel's own tint, text in the text color. */
 .wh .more[data-a], .wbtn {
   display: inline-block; padding: 0.32rem 0.7rem; border-radius: 999px; font-weight: 500; font-size: 0.8rem; line-height: 1.25;
   color: var(--text); background: var(--surface2); border: 1px solid var(--line); box-shadow: inset 0 1px 0 var(--hi);

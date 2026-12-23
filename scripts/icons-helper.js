@@ -1,4 +1,4 @@
-// --- PSIcon: draws Phosphor icons in one colour (the text colour). Plain ES5 so
+// --- PSIcon: draws Phosphor icons in one color (the text color). Plain ES5 so
 // it runs on old iPads. Each icon's shape is added to a hidden <svg> the first
 // time it's used, then drawn with <use>, so a page only carries the icons it shows.
 var NS = 'http://www.w3.org/2000/svg', XL = 'http://www.w3.org/1999/xlink';

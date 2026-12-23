@@ -4,10 +4,18 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.9 — 2026-12-23 (test version, `redesign` branch)
+
+### Fixed
+- **Admin → Appearance showed fields twice** after changing a drop-down or checkbox (such as Font): the other cards' fields appeared again inside the Look card until you saved. Each card now keeps only its own fields. The same fix covers Settings and Sleep & screensaver.
+
+### Changed
+- "Colour" is now spelled "color" everywhere in the app and in this changelog.
+
 ## 2.0.0-beta.8 — 2026-12-23 (test version, `redesign` branch)
 
 ### Changed
-- **Links in widgets are now buttons**, such as "Calendar", "Week", "19 Open", "All", and "Draw" and "Add" on the message board. Each is a soft rounded button in the panel's tint, with text in the normal text colour.
+- **Links in widgets are now buttons**, such as "Calendar", "Week", "19 Open", "All", and "Draw" and "Add" on the message board. Each is a soft rounded button in the panel's tint, with text in the normal text color.
 - **"+ N more" in a list widget is a button that opens the whole list.** It always stays visible: if the list doesn't fit, the widget shows as many items as fit at a readable size, hides the rest and counts them in "+ N more".
 - **Today's Meals** shows a "Plan meals" button when nothing is planned.
 
@@ -21,7 +29,7 @@ Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:
 ### Fixed
 - **Auto-size never lets a widget spill out of its box.** A widget's own text size (Home layout → Text size) now sets how big it would like to be, and auto-size shrinks it if that wouldn't fit. Before, the text size was applied after fitting, so anything over 100% cut content off.
 - **Widgets are measured again once the font has loaded**, so a slow start (such as on a Raspberry Pi) no longer leaves a widget sized for the wrong font.
-- **The weather widget matches the other panels.** The coloured glow behind it is gone; the panel follows your panel colour and glass settings like every other widget.
+- **The weather widget matches the other panels.** The colored glow behind it is gone; the panel follows your panel color and glass settings like every other widget.
 
 ### Changed
 - **A wide weather widget puts the forecast beside today's weather** instead of under it, so the text can be much bigger. The widget tries both layouts and keeps whichever fits bigger.
@@ -30,7 +38,7 @@ Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:
 ## 2.0.0-beta.5 — 2026-12-22 (test version, `redesign` branch)
 
 ### Changed
-- **The weather widget has colourful weather pictures**, drawn for the new design: a golden sun, soft clouds, blue rain, snow, a yellow lightning bolt, fog and a crescent moon at night. Each condition (clear, mostly clear, partly cloudy, cloudy, fog, drizzle, showers, rain, snow, thunderstorm) has its own picture. The rest of the dashboard's icons stay one colour.
+- **The weather widget has colorful weather pictures**, drawn for the new design: a golden sun, soft clouds, blue rain, snow, a yellow lightning bolt, fog and a crescent moon at night. Each condition (clear, mostly clear, partly cloudy, cloudy, fog, drizzle, showers, rain, snow, thunderstorm) has its own picture. The rest of the dashboard's icons stay one color.
 - **The widget's background glows to match the weather:** warm for sun, blue for rain, violet for storms, cool for snow, deep blue at night.
 - **Forecast days show the chance of rain** when it's 20% or more.
 - The clock's weather line on the screensaver uses the same pictures.
@@ -41,7 +49,7 @@ Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:
 ## 2.0.0-beta.4 — 2026-12-22 (test version, `redesign` branch)
 
 ### Changed
-- **The accent colour no longer colours text** on the dashboard. Links in widget headers (such as "Week" and "3 Open"), the "Today" headings, today's date on the meal plan, recipe section names and amounts, and other links now use the normal text colour, so they stay readable with any accent. The accent still colours buttons, ticks, rings and the highlight on today's date.
+- **The accent color no longer colors text** on the dashboard. Links in widget headers (such as "Week" and "3 Open"), the "Today" headings, today's date on the meal plan, recipe section names and amounts, and other links now use the normal text color, so they stay readable with any accent. The accent still colors buttons, ticks, rings and the highlight on today's date.
 
 ## 2.0.0-beta.3 — 2026-12-22 (test version, `redesign` branch)
 
@@ -65,17 +73,17 @@ A new look for the dashboard and the admin pages. Published only as `ghcr.io/ave
 
 ### Changed
 - **New design** for every dashboard page and every admin page: soft glass panels over a gentle glow, the Geist font, thin numbers on the clock, and more room between things.
-- **Icons instead of emoji.** Every icon is now a Phosphor icon (phosphoricons.com), all in one colour that follows the theme. Emoji you picked before (chores, lists, rewards, countdowns, tabs) show as the closest icon. They are not changed in your data, so the older version still shows them as emoji.
+- **Icons instead of emoji.** Every icon is now a Phosphor icon (phosphoricons.com), all in one color that follows the theme. Emoji you picked before (chores, lists, rewards, countdowns, tabs) show as the closest icon. They are not changed in your data, so the older version still shows them as emoji.
 - **Icon picker** (dashboard and admin) replaces the emoji picker. It has groups such as Home & chores and Food, and a search box with all 1,500 Phosphor icons.
-- **Family members show their initials** in their colour when they have no photo, everywhere. The member emoji field is gone.
+- **Family members show their initials** in their color when they have no photo, everywhere. The member emoji field is gone.
 - **Chores** have progress rings for each person, on the Chores page and the Today's Chores widget.
-- **Coming Up** shows the start time, a colour bar, then the title with who it's for and where.
-- **Calendar** events are tinted with their colour.
+- **Coming Up** shows the start time, a color bar, then the title with who it's for and where.
+- **Calendar** events are tinted with their color.
 - **Admin** follows the dashboard's light or dark mode. Auto follows the device you're using.
 
 ### Added
-- **Appearance → Look:** Light, Dark or Auto (dark at night); six colour presets (Sky, Mint, Amber, Violet, Rose, Graphite); how see-through the panels are; the font.
-- **Appearance → Your own colours:** pick the exact accent, background, panel and text colours. Turn it off to go back to the preset.
+- **Appearance → Look:** Light, Dark or Auto (dark at night); six color presets (Sky, Mint, Amber, Violet, Rose, Graphite); how see-through the panels are; the font.
+- **Appearance → Your own colors:** pick the exact accent, background, panel and text colors. Turn it off to go back to the preset.
 - **Background photo** is now shown softly blurred behind the panels.
 - **Old iPads (iOS 10 and earlier)** get a simpler version of the look, with solid panels and no blur or glow, so scrolling stays smooth.
 

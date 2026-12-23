@@ -83,7 +83,7 @@
   }
   function rgba(hex, a) { var c = hexRgb(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
   function ink(hex) { var c = hexRgb(hex); return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 165 ? '#1d1d29' : '#ffffff'; }
-  // Icons (Phosphor, one colour): ic('name') for the app's own icons,
+  // Icons (Phosphor, one color): ic('name') for the app's own icons,
   // uic(value) for icons people picked (emoji from before 2.0 show as the closest icon).
   function ic(n, cls) { return window.PSIcon ? PSIcon.svg(n, cls) : ''; }
   function uic(v, cls, fb) { return window.PSIcon ? PSIcon.user(v, cls, fb) : esc(v || ''); }
@@ -251,7 +251,7 @@
   function evAvatars(ev) {
     return map(ev.memberIds || [], function (id) { return avatar(member(id)); }).join('');
   }
-  // One event in a list: start time on the left, a bar in its colour, then the
+  // One event in a list: start time on the left, a bar in its color, then the
   // title with who it's for (or where, or until when) underneath.
   function evRow(ev, ds) {
     var label = evTimeLabel(ev, ds), multi = label.indexOf('→') >= 0;
@@ -292,7 +292,7 @@
   }
 
   // ------------------------------------------------------------------ theme & scale
-  // ---- the 2.0 look: colour presets with a dark and a light version
+  // ---- the 2.0 look: color presets with a dark and a light version
   var PRESETS = {
     sky:      { dark: '#8ab4ff', light: '#3b6ef5' },
     mint:     { dark: '#7ee0c3', light: '#0f9f7a' },
@@ -322,7 +322,7 @@
     var mode = L.mode || 'auto';
     var dark = mode === 'dark' || (mode === 'auto' && asleep);
     var M = MODE[dark ? 'dark' : 'light'], P = PRESETS[L.preset] || PRESETS.sky;
-    var own = !!L.custom; // "Your own colours" on: use the picked colours instead of the preset
+    var own = !!L.custom; // "Your own colors" on: use the picked colors instead of the preset
     var accent = own && hexOk(L.accent) ? L.accent : P[dark ? 'dark' : 'light'];
     var bg = own && hexOk(L.background) ? L.background : M.bg;
     var text = own && hexOk(L.text) ? L.text : M.text;
@@ -347,7 +347,7 @@
     root.setProperty('--glow1', rgba(accent, dark ? 0.2 : 0.3));
     root.setProperty('--glow2', dark ? 'rgba(59,91,219,0.12)' : 'rgba(255,196,150,0.45)');
     root.setProperty('--radius', (t.radius == null ? 22 : t.radius) + 'px');
-    // Menu text colour (Appearance): only the menu's labels and its clock.
+    // Menu text color (Appearance): only the menu's labels and its clock.
     if (t.navTextOn && hexOk(t.navText)) root.setProperty('--nav-text', t.navText);
     else root.removeProperty('--nav-text');
     // Menu on the left or right (Appearance), or per screen with ?menu=left|right.
@@ -539,9 +539,9 @@
 
 
   // ---- weather pictures
-  // Colourful, drawn for this design (the rest of the icons stay one colour).
+  // Colorful, drawn for this design (the rest of the icons stay one color).
   // Built from a few parts on a 64×64 grid: sun, moon, light and dark clouds,
-  // rain, snow, lightning and fog. The colour gradients are defined once on
+  // rain, snow, lightning and fog. The color gradients are defined once on
   // the page and shared by every picture.
   var WX_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
     '<linearGradient id="wxg-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd66b"/><stop offset="1" stop-color="#ff9a2e"/></linearGradient>' +
@@ -808,13 +808,13 @@
     return '<div class="card"><div class="wh">' + (icon ? '<span class="whi">' + ic(icon) + '</span>' : '') + '<span class="grow ellipsis">' + esc(title) + '</span>' + (right || '') + '</div>' +
       '<div class="wb"><div class="scroll"' + (sk ? ' data-sk="w' + sk + '"' : '') + '>' + body + '</div></div></div>';
   }
-  // A progress ring in a person's colour with their initials (or photo) inside.
+  // A progress ring in a person's color with their initials (or photo) inside.
   function ring(m, frac) {
     frac = Math.max(0, Math.min(1, frac || 0));
     var deg = Math.round(frac * 360), col = esc(m.color);
     var a = deg <= 180 ? deg : 180, b = deg > 180 ? deg - 180 : 0;
     return '<span class="ring' + (frac >= 1 ? ' full' : '') + '">' +
-      // only draw the halves in use, so an empty ring has no hairline of colour
+      // only draw the halves in use, so an empty ring has no hairline of color
       (a ? '<span class="rh r"><i style="background:' + col + ';-webkit-transform:rotate(' + (a - 180) + 'deg);transform:rotate(' + (a - 180) + 'deg)"></i></span>' : '') +
       (b ? '<span class="rh l"><i style="background:' + col + ';-webkit-transform:rotate(' + (b - 180) + 'deg);transform:rotate(' + (b - 180) + 'deg)"></i></span>' : '') +
       '<span class="rc">' + (m.photo ? '<span class="av photo" style="background-image:url(' + esc(m.photo) + ')"></span>' : '<b style="color:' + col + '">' + esc(initials(m.name)) + '</b>') + '</span></span>';
