@@ -1296,3 +1296,16 @@ body.light .wxa g[fill="url(#wxg-cloud)"] { fill: url(#wxg-cloudl); }
 .w-more { padding: 0.65rem 0 0.15rem; }
 .li.cut { display: none; }
 body.lite .wh .more[data-a], body.lite .wbtn { box-shadow: none; }
+
+/* ---------- phones ---------- */
+/* Widgets with a set amount of content are as tall as their content. */
+body.phone .widget.auto { height: auto; }
+body.phone .widget.auto .wi, body.phone .widget.auto .wsc { position: relative !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; width: 100% !important; height: auto !important; -webkit-transform: none !important; transform: none !important; }
+body.phone .widget.auto .wsc > .card { position: relative; top: auto; bottom: auto; height: auto; }
+body.phone .widget.auto .wb { -webkit-flex: none; flex: none; }
+body.phone .widget.auto .wb > .scroll, body.phone .widget.auto .card > .scroll { position: relative !important; top: auto; bottom: auto; overflow: visible; }
+body.phone .widget.auto .w-clock { padding: 1.1rem 1.2rem; }
+/* The bottom menu bar sits on a panel, so it uses the normal text colors;
+   "Own color for the menu text" applies to the side menu. */
+body.phone #nav .nav-btn, body.portrait #nav .nav-btn { color: var(--muted); }
+body.phone #nav .nav-btn.on, body.portrait #nav .nav-btn.on { color: var(--text); }

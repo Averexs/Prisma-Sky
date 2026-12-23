@@ -924,7 +924,8 @@
       if (S.phone) {
         var PH = { clock: 9, weather: 11.5, countdowns: 4.5 + 3.2 * Math.min(((w.options || {}).max || 3), Math.max(1, S.data.countdowns.length)), agenda: 24, minical: 19, chores: 22, meals: 12, list: 17, photos: 15, notes: 15, stars: 4 + 3.3 * S.data.members.length, text: 8, iframe: 24, members: 10 };
         pxW = mainW; pxH = (PH[w.type] || 14) * rem();
-        style = 'width:100%;height:' + Math.round(pxH) + 'px';
+        // widgets with a set amount of content grow to fit it; lists and calendars keep a height and scroll
+        style = PHONE_AUTO[w.type] ? 'width:100%;padding:' + gap / 2 + 'px' : 'width:100%;height:' + Math.round(pxH) + 'px';
       } else if (portrait) {
         var full = w.w >= 6 || w.type === 'agenda';
         pxW = full ? mainW : mainW / 2; pxH = Math.max(2, w.h) * (mainH / 11);
@@ -935,7 +936,7 @@
       }
       var inner = fn(w.options || {}, w.id, { w: pxW - gap, h: pxH - gap });
       var o = w.options || {};
-      h += '<div class="widget" style="' + style + '"><div class="wi" style="position:absolute;top:' + gap / 2 + 'px;left:' + gap / 2 + 'px;right:' + gap / 2 + 'px;bottom:' + gap / 2 + 'px">' +
+      h += '<div class="widget' + (S.phone && PHONE_AUTO[w.type] ? ' auto' : '') + '" style="' + style + '"><div class="wi" style="position:absolute;top:' + gap / 2 + 'px;left:' + gap / 2 + 'px;right:' + gap / 2 + 'px;bottom:' + gap / 2 + 'px">' +
         '<div class="wsc" data-wid="' + esc(w.id) + '" data-wt="' + esc(w.type) + '" data-fit="' + (o.autoscale === false ? 'off' : 'auto') + '" data-scale="' + textMult(o) + '">' + inner + '</div></div></div>';
     });
     return h + '</div>';
@@ -951,6 +952,7 @@
   // default size of each widget in grid cells (matches the admin's widget sizes)
   var FIT_DEF = { weather: [4, 2], countdowns: [4, 2], agenda: [4, 5], minical: [4, 4], chores: [4, 4], meals: [3, 3], list: [3, 3], notes: [3, 3],
     stars: [3, 3], text: [3, 2], members: [4, 2], smarthome: [4, 3] };
+  var PHONE_AUTO = { clock: 1, weather: 1, countdowns: 1, stars: 1, members: 1, text: 1, meals: 1 }; // phone: sized to their content
   var FIT_LIST = { agenda: 1, chores: 1, list: 1, notes: 1, smarthome: 1 }; // can hold any number of rows
   var fitCache = {};
   // A widget's own text size (Admin → Home layout → Text size, in %), on top of auto-size.

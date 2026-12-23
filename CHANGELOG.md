@@ -4,6 +4,12 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.11 — 2026-12-23 (test version, `redesign` branch)
+
+### Fixed
+- **The menu bar on phones (and tall screens) hid every tab but the selected one** when "Own color for the menu text" was set to a light color. The bar along the bottom sits on a panel, so it now uses the normal text colors. Your menu text color still applies to the side menu.
+- **Widgets on phones were cut off** (for example the bottom of the weather forecast). Widgets with a set amount of content (clock, weather, countdowns, stars, family, text, today's meals) are now as tall as their content. Lists and calendars keep their height and scroll.
+
 ## 2.0.0-beta.10 — 2026-12-23 (test version, `redesign` branch)
 
 ### Fixed
