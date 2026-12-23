@@ -651,7 +651,7 @@
     cds.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     each(cds.slice(0, o.max || 5), function (c) {
       var n = Math.round((parseYmd(c.date) - t) / 86400000);
-      h += '<div class="cd"><span class="ic">' + uic(c.icon, '', 'confetti') + '</span><span class="n ellipsis">' + esc(c.title) + '<br><span class="muted" style="font-size:.8rem">' + fmtDateShort(parseYmd(c.date)) + '</span></span>' +
+      h += '<div class="cd"><span class="ic">' + uic(c.icon, '', 'confetti') + '</span><span class="n ellipsis">' + esc(c.title) + '<span class="dt">' + fmtDateShort(parseYmd(c.date)) + '</span></span>' +
         '<span class="d">' + (n === 0 ? 'Today!' : n + '<small>' + (n === 1 ? 'day' : 'days') + '</small>') + '</span></div>';
     });
     if (!cds.length) h = '<div class="empty">No countdowns. Add some in the admin console.</div>';
@@ -851,6 +851,7 @@
   // default size of each widget in grid cells (matches the admin's widget sizes)
   var FIT_DEF = { weather: [4, 2], countdowns: [4, 2], agenda: [4, 5], minical: [4, 4], chores: [4, 4], meals: [3, 3], list: [3, 3], notes: [3, 3],
     stars: [3, 3], text: [3, 2], members: [4, 2], smarthome: [4, 3] };
+  var FIT_LIST = { agenda: 1, chores: 1, list: 1, notes: 1, smarthome: 1 }; // can hold any number of rows
   var fitCache = {};
   // A widget's own text size (Admin → Home layout → Text size, in %), on top of auto-size.
   // Older layouts kept it as "scale" (auto-size off) or, for the clock, "size".
@@ -892,10 +893,15 @@
       var def = FIT_DEF[type] || [4, 3];
       var area = (bw / (def[0] * cellW)) * (bh / (def[1] * cellH));
       var target = Math.max(0.85, Math.min(1.6, Math.pow(area, 0.35)));
-      var lo = Math.min(FIT_FILL[type] ? 0.7 : 0.85, target), hi = FIT_FILL[type] ? 2.6 : target, k;
+      // Find the biggest size that fits the box. Widgets with a set amount of
+      // content (countdowns, weather, stars…) may shrink further and grow more;
+      // long lists keep their text readable and scroll rather than shrink a lot,
+      // and don't balloon when there are only a couple of rows.
+      var list = FIT_LIST[type];
+      var lo = FIT_FILL[type] ? 0.6 : list ? 0.75 : 0.6;
+      var hi = FIT_FILL[type] ? 2.6 : list ? target * 1.15 : Math.max(target, 2.2), k;
       if (contentFits(el, hi, bh)) k = hi;
-      else if (!FIT_FILL[type] && contentFits(el, target, bh)) k = target;
-      else if (!contentFits(el, lo, bh)) k = FIT_FILL[type] ? lo : Math.max(lo, Math.min(target, 0.9)); // too much: settle, then scroll
+      else if (!contentFits(el, lo, bh)) k = lo; // too much even small: stay readable and scroll
       else {
         var a = lo, b = hi;
         for (var i = 0; i < 7; i++) { var m = (a + b) / 2; if (contentFits(el, m, bh)) a = m; else b = m; }

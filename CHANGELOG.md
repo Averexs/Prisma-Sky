@@ -4,6 +4,14 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 2.0.0-beta.3 — 2026-12-22 (test version, `redesign` branch)
+
+### Fixed
+- **Auto-size now fits widgets to their box.** Before, a widget would shrink only to 85% and then scroll, so content like two countdowns in a 4×2 widget got cut off. Now each widget finds the biggest text that fits:
+  - Widgets with a set amount of content (countdowns, weather, stars, family, meals) can shrink to 60% or grow up to 220%.
+  - Lists that can hold any number of rows (agenda, chores, lists, message board, smart home) keep their text readable (at least 75%) and scroll once that's full, and don't grow much bigger when there are only a few rows.
+- **Countdowns** take less room: "3 days" sits on one line, and each name is bigger than its date, so the text can stay larger.
+
 ## 2.0.0-beta.2 — 2026-12-22 (test version, `redesign` branch)
 
 ### Fixed
