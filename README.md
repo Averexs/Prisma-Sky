@@ -17,6 +17,8 @@ A self-hosted, Skylight-style family wall calendar and dashboard. It's built to 
 
 <p align="center"><img src="docs/screenshots/ipad-home.png" alt="Prisma Sky home screen on an iPad: clock, weather, countdowns, upcoming events, today's chores, meals, a photo frame and the grocery list" width="900"></p>
 
+<p align="center"><img src="docs/screenshots/ipad-home-dark.png" alt="The same home screen in the dark look" width="900"></p>
+
 ## Screenshots
 
 | Calendar (week) | Chore chart |
@@ -44,7 +46,7 @@ A self-hosted, Skylight-style family wall calendar and dashboard. It's built to 
 | Calendar sync (Google, iCloud, Outlook…) | ✅ Subscribe to any ICS/webcal feed, with color coding per person |
 | Calendar views | ✅ Day (one column per family member), Week, Month, List; filter by person |
 | Add events on the tablet | ✅ Local events with repeat (daily/weekly/biweekly/monthly/yearly), "delete this one / all" |
-| Family profiles | ✅ Name, photo or emoji avatar, color, birthday (birthdays appear on the calendar automatically) |
+| Family profiles | ✅ Name, color, photo or initials, birthday (birthdays appear on the calendar automatically) |
 | Chore chart & routines | ✅ Per-person columns, morning/afternoon/evening groups, daily/weekday/monthly/one-off, tap to complete with a celebration |
 | Rewards / stars | ✅ Chores earn stars, kids redeem rewards, optional parent PIN |
 | Meal planning | ✅ Weekly grid, custom meal slots; plan a saved recipe with one tap; "🛒 Shop" adds the whole week's ingredients to your grocery list |
@@ -133,7 +135,7 @@ On a Windows 10 or 11 PC that stays on, you can download **[PrismaSkySetup.msi](
 
 **Compatibility:** the tablet app is plain ES5 JavaScript with no build step. It avoids CSS grid, flex `gap`, `fetch` and modern APIs, so it works on **Safari for iOS 9.3+**. That covers iPad 2/3/4, iPad mini 1–4, iPad Air 1–2 and every newer model. The layout scales with screen size and works in both landscape and portrait (in portrait, widgets stack and the tab bar moves to the bottom).
 
-> Emoji newer than your iPad's iOS version would show up as blank boxes. The emoji picker detects this automatically and only offers emoji your iPad can display.
+> On iOS 10 and earlier, the dashboard uses a simpler version of the look (solid panels, no blur) so scrolling stays smooth. Icons are drawn by Prisma Sky itself, so they look the same on every iOS version.
 
 ## Connecting calendars
 
@@ -178,12 +180,12 @@ Like in Home Assistant, tapping a light, switch or fan tile toggles it, and tapp
 
 ## Customizing the dashboard
 
-- **Home layout:** drag and resize widgets on a 12×8 grid. Click a widget to set its options (for example, an agenda for just one child, a specific grocery list, or photo timing). You can change the grid size and spacing. Widgets **auto-size to their box**: make one bigger and its text and icons grow with it. Each widget also has its own **Text size** (%) to make just that widget's text bigger or smaller.
+- **Home layout:** drag and resize widgets on a 12×8 grid. Click a widget to set its options (for example, an agenda for just one child, a specific grocery list, or photo timing). You can change the grid size and spacing. Widgets **auto-size to their box**: each uses the biggest text that still fits, so nothing gets cut off. Each widget also has its own **Text size** (%) to make just that widget's text bigger or smaller.
 - **Widgets:** Clock, Weather, Agenda, Month calendar, Chores, Today's meals, List, Countdowns, Photo frame, Message board, Star chart, Family, Text/note, Smart Home, Web embed.
-- **Appearance:** theme presets, colors, light/dark/auto, font, text size, corner roundness, background photo.
+- **Appearance:** light, dark or auto; six color presets or your own accent, background, panel and text colors; glass amount; font; text size; corner roundness; background photo. The admin console uses the same look.
 - **Navigation tabs:** show, hide, reorder, rename or re-icon the Home / Calendar / Chores / Rewards / Meals / Lists / Photos tabs.
 - **Tablet permissions:** choose which things can be edited on the tablet itself.
-- **Emoji icon picker:** every icon field (avatars, chores, rewards, lists, countdowns, recipes, tabs) opens a searchable picker with all 1,914 standard emoji. The iPad reports which emoji it can draw, and the picker hides or dims ones it can't show (older iOS versions lack newer emoji).
+- **Icon picker:** every icon field (chores, rewards, lists, countdowns, recipes, tabs) opens a picker with grouped [Phosphor](https://phosphoricons.com/) icons and a search box covering all 1,500 of them. Icons are one color that follows your theme. Emoji chosen before 1.30 show as the closest icon.
 
 Changes appear on the iPad within about 8 seconds, with no reload needed.
 
@@ -236,4 +238,4 @@ Prisma Sky is free and open source under the [MIT License](LICENSE).
 
 ## Credits
 
-Emoji data from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) (MIT License, © 2019 Mu-An Chiou).
+Icons from [Phosphor Icons](https://phosphoricons.com/) (MIT License, © 2023 Phosphor Icons). The [Geist](https://vercel.com/font) font (SIL Open Font License, © 2024 Vercel). Emoji names from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) (MIT License, © 2019 Mu-An Chiou), used to match emoji from older versions to icons.

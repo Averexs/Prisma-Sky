@@ -4,125 +4,37 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
-## 2.0.0-beta.14 — 2026-12-23 (test version, `redesign` branch)
+## 1.30.0 — 2026-12-23
 
-### Fixed
-- **A light that's on showed a plain circle** instead of a bulb on Smart Home and its widget. It now shows the same bulb icon as when it's off; the yellow tile still shows it's on.
-
-## 2.0.0-beta.13 — 2026-12-23 (test version, `redesign` branch)
+A new look for the dashboard and the admin console. Your data carries over as it is. If you go back to 1.29, the one difference is that icons you pick in the new icon picker show as text there (such as `ph:bed`) until you pick an emoji again.
 
 ### Changed
-- **The Meals week is laid out like the calendar's week:** seven day panels with the day and date at the top and a box for each meal, plus a panel on the left naming the meals. Nothing sits straight on the background any more, so every label is readable whatever background you pick.
-- **Today stands out on the Meals page** the same way as on the calendar: its panel is tinted with your accent, it says "Today", and its date is in a filled circle.
-- **Page titles** (and the calendar's date range) pick dark or white text, whichever reads better against your background.
-
-### Fixed
-- Today's column on the calendar's week view lost its panel (you could see the background through it). The tint now sits on top of the panel.
-
-## 2.0.0-beta.12 — 2026-12-23 (test version, `redesign` branch)
-
-### Fixed
-- **The More sheet on phones showed the old emoji.** It now shows the same icons as the menu bar.
-- **The list pickers** (sending a recipe's or the meal plan's ingredients to a list) showed the old emoji, or the icon's name for icons picked in the new picker. They now show the list's icon.
-- The last few "‹" and "›" arrows (photo viewer, recipe back button, linked recipe) are now icons.
-- Icons followed the custom text color even with "Your own colors" turned off.
-
-## 2.0.0-beta.11 — 2026-12-23 (test version, `redesign` branch)
-
-### Fixed
-- **The menu bar on phones (and tall screens) hid every tab but the selected one** when "Own color for the menu text" was set to a light color. The bar along the bottom sits on a panel, so it now uses the normal text colors. Your menu text color still applies to the side menu.
-- **Widgets on phones were cut off** (for example the bottom of the weather forecast). Widgets with a set amount of content (clock, weather, countdowns, stars, family, text, today's meals) are now as tall as their content. Lists and calendars keep their height and scroll.
-
-## 2.0.0-beta.10 — 2026-12-23 (test version, `redesign` branch)
-
-### Fixed
-- **Admin → Recipes froze the browser** when a recipe had ® or © in it (for example "Jimmy Dean®"). The admin's emoji-to-icon swap kept rewriting that text without end. Text with nothing to swap is now left alone. The same fix covers every other admin page.
-
-## 2.0.0-beta.9 — 2026-12-23 (test version, `redesign` branch)
-
-### Fixed
-- **Admin → Appearance showed fields twice** after changing a drop-down or checkbox (such as Font): the other cards' fields appeared again inside the Look card until you saved. Each card now keeps only its own fields. The same fix covers Settings and Sleep & screensaver.
-
-### Changed
-- "Colour" is now spelled "color" everywhere in the app and in this changelog.
-
-## 2.0.0-beta.8 — 2026-12-23 (test version, `redesign` branch)
-
-### Changed
-- **Links in widgets are now buttons**, such as "Calendar", "Week", "19 Open", "All", and "Draw" and "Add" on the message board. Each is a soft rounded button in the panel's tint, with text in the normal text color.
-- **"+ N more" in a list widget is a button that opens the whole list.** It always stays visible: if the list doesn't fit, the widget shows as many items as fit at a readable size, hides the rest and counts them in "+ N more".
-- **Today's Meals** shows a "Plan meals" button when nothing is planned.
-
-## 2.0.0-beta.7 — 2026-12-22 (test version, `redesign` branch)
-
-### Fixed
-- **A wide weather widget kept switching between its two layouts** with auto-size on, and was cut off half the time. It now settles on the side-by-side layout and stays there.
-
-## 2.0.0-beta.6 — 2026-12-22 (test version, `redesign` branch)
-
-### Fixed
-- **Auto-size never lets a widget spill out of its box.** A widget's own text size (Home layout → Text size) now sets how big it would like to be, and auto-size shrinks it if that wouldn't fit. Before, the text size was applied after fitting, so anything over 100% cut content off.
-- **Widgets are measured again once the font has loaded**, so a slow start (such as on a Raspberry Pi) no longer leaves a widget sized for the wrong font.
-- **The weather widget matches the other panels.** The colored glow behind it is gone; the panel follows your panel color and glass settings like every other widget.
-
-### Changed
-- **A wide weather widget puts the forecast beside today's weather** instead of under it, so the text can be much bigger. The widget tries both layouts and keeps whichever fits bigger.
-- Slightly tighter spacing in the weather widget, so it can use bigger text in short boxes.
-
-## 2.0.0-beta.5 — 2026-12-22 (test version, `redesign` branch)
-
-### Changed
-- **The weather widget has colorful weather pictures**, drawn for the new design: a golden sun, soft clouds, blue rain, snow, a yellow lightning bolt, fog and a crescent moon at night. Each condition (clear, mostly clear, partly cloudy, cloudy, fog, drizzle, showers, rain, snow, thunderstorm) has its own picture. The rest of the dashboard's icons stay one color.
-- **The widget's background glows to match the weather:** warm for sun, blue for rain, violet for storms, cool for snow, deep blue at night.
-- **Forecast days show the chance of rain** when it's 20% or more.
-- The clock's weather line on the screensaver uses the same pictures.
-
-### Fixed
-- Some icon boxes (weather, countdowns, rewards, lists) were squeezed to text size, which could make their pictures overlap the text next to them.
-
-## 2.0.0-beta.4 — 2026-12-22 (test version, `redesign` branch)
-
-### Changed
-- **The accent color no longer colors text** on the dashboard. Links in widget headers (such as "Week" and "3 Open"), the "Today" headings, today's date on the meal plan, recipe section names and amounts, and other links now use the normal text color, so they stay readable with any accent. The accent still colors buttons, ticks, rings and the highlight on today's date.
-
-## 2.0.0-beta.3 — 2026-12-22 (test version, `redesign` branch)
-
-### Fixed
-- **Auto-size now fits widgets to their box.** Before, a widget would shrink only to 85% and then scroll, so content like two countdowns in a 4×2 widget got cut off. Now each widget finds the biggest text that fits:
-  - Widgets with a set amount of content (countdowns, weather, stars, family, meals) can shrink to 60% or grow up to 220%.
-  - Lists that can hold any number of rows (agenda, chores, lists, message board, smart home) keep their text readable (at least 75%) and scroll once that's full, and don't grow much bigger when there are only a few rows.
-- **Countdowns** take less room: "3 days" sits on one line, and each name is bigger than its date, so the text can stay larger.
-
-## 2.0.0-beta.2 — 2026-12-22 (test version, `redesign` branch)
-
-### Fixed
-- **Recipe cards** showed code under the title instead of the recipe's details. They now show the time and servings, or the website the recipe came from (for example cookingclassy.com).
-
-### Changed
-- **The Prisma Sky logo is back** at the top of the dashboard's menu and the admin sidebar, in place of the plain ring.
-
-## 2.0.0-beta.1 — 2026-12-22 (test version, `redesign` branch)
-
-A new look for the dashboard and the admin pages. Published only as `ghcr.io/averexs/prisma-sky:redesign`; `:latest` stays on 1.29. You can switch back to `:latest` at any time. Your data stays as it is, with one exception: an icon you pick in the new icon picker is saved as an icon name (such as `ph:bed`), which the older version shows as text until you pick an emoji there again.
-
-### Changed
-- **New design** for every dashboard page and every admin page: soft glass panels over a gentle glow, the Geist font, thin numbers on the clock, and more room between things.
-- **Icons instead of emoji.** Every icon is now a Phosphor icon (phosphoricons.com), all in one color that follows the theme. Emoji you picked before (chores, lists, rewards, countdowns, tabs) show as the closest icon. They are not changed in your data, so the older version still shows them as emoji.
-- **Icon picker** (dashboard and admin) replaces the emoji picker. It has groups such as Home & chores and Food, and a search box with all 1,500 Phosphor icons.
-- **Family members show their initials** in their color when they have no photo, everywhere. The member emoji field is gone.
-- **Chores** have progress rings for each person, on the Chores page and the Today's Chores widget.
-- **Coming Up** shows the start time, a color bar, then the title with who it's for and where.
+- **New design** for every dashboard page and every admin page: soft glass panels, the Geist font, thin numbers on the clock and more room between things.
+- **Icons instead of emoji.** Every icon is a Phosphor icon (phosphoricons.com), all in one color that follows your theme. Emoji you picked before (chores, lists, rewards, countdowns, tabs) show as the closest icon; they aren't changed in your data.
+- **Icon picker** (dashboard and admin) replaces the emoji picker, with groups such as Home & chores and Food, and a search box covering all 1,500 icons.
+- **Family members without a photo show their initials** in their color. The member emoji field is gone.
+- **Weather** has colorful weather pictures for each condition, from clear to thunderstorm, with a moon at night. Forecast days show the chance of rain when it's 20% or more. A wide weather widget puts the forecast beside today's weather.
+- **Chores** have a progress ring for each person, on the Chores page and the Today's Chores widget.
+- **Coming Up** shows the start time, a color bar, and the title with who it's for and where.
 - **Calendar** events are tinted with their color.
-- **Admin** follows the dashboard's light or dark mode. Auto follows the device you're using.
+- **Meals week** is laid out like the calendar's week: a panel for each day with a box per meal, and today tinted with its date in a filled circle.
+- **Links in widgets are buttons** ("Calendar", "Week", "19 Open", "All"…). In a list widget, "+ N more" is a button that opens the whole list.
+- **Countdowns** are more compact: "3 days" on one line, with each name bigger than its date.
+- **The accent color is for buttons, ticks and highlights, not text,** so text stays readable with any accent. Page titles pick dark or white text, whichever reads better against your background.
+- **Admin** follows the dashboard's light or dark look; Auto follows the device you're using.
+- **On phones,** widgets with a set amount of content (clock, weather, countdowns, stars, family, text, today's meals) are as tall as their content, and the menu bar always uses the normal text colors.
 
 ### Added
-- **Appearance → Look:** Light, Dark or Auto (dark at night); six color presets (Sky, Mint, Amber, Violet, Rose, Graphite); how see-through the panels are; the font.
-- **Appearance → Your own colors:** pick the exact accent, background, panel and text colors. Turn it off to go back to the preset.
-- **Background photo** is now shown softly blurred behind the panels.
-- **Old iPads (iOS 10 and earlier)** get a simpler version of the look, with solid panels and no blur or glow, so scrolling stays smooth.
+- **Appearance → Look:** Light, Dark or Auto (dark at night), six color presets (Sky, Mint, Amber, Violet, Rose, Graphite), how see-through the panels are, and the font.
+- **Appearance → Your own colors:** pick the exact accent, background, panel and text colors, or switch back to the preset.
+- **Background photo** shows softly blurred behind the panels.
+- **Old iPads (iOS 10 and earlier)** get a simpler version of the look, with solid panels and no blur, so scrolling stays smooth.
 
 ### Fixed
-- The update check now treats a test version (2.0.0-beta.1) as older than its release (2.0.0), so you're told when the final version is out.
+- **Auto-size fits each widget to its box.** Widgets used to stop shrinking at 85% and scroll, which cut content off. Each widget now finds the biggest text that fits; long lists stay readable and scroll once full.
+- **A widget's own text size counts toward auto-size**, so a size above 100% no longer pushes content out of the box.
+- **Widgets are measured again once the font has loaded**, so a slow start (such as on a Raspberry Pi) doesn't leave them sized for the wrong font.
+- **The update check** now treats a test version (such as 2.0.0-beta.1) as older than its release.
 
 ## 1.29.0 — 2026-12-21
 

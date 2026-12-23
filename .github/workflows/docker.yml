@@ -1,14 +1,13 @@
 name: Build & publish Docker image
 
-# Every push to main builds the image. Pushes to the redesign branch build a
-# test image tagged :redesign (no release is made from it). The version comes from package.json:
+# Every push to main builds the image. The version comes from package.json:
 # images are tagged :latest, :<version> (e.g. 1.3.0), :<major.minor> and :sha-<commit>.
 # When package.json has a version that has no Git tag yet, a vX.Y.Z tag and a
 # GitHub Release (notes taken from CHANGELOG.md) are created after the build.
 
 on:
   push:
-    branches: [main, redesign]
+    branches: [main]
     # the website and the Pi splash aren't part of the image
     paths-ignore:
       - 'website/**'
@@ -58,7 +57,6 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=raw,value=${{ steps.ver.outputs.version }},enable={{is_default_branch}}
             type=raw,value=${{ steps.ver.outputs.minor }},enable={{is_default_branch}}
-            type=raw,value=redesign,enable=${{ github.ref == 'refs/heads/redesign' }}
             type=sha,format=short
           labels: |
             org.opencontainers.image.version=${{ steps.ver.outputs.version }}

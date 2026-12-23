@@ -1349,3 +1349,8 @@ body.lite .mcol2.t { box-shadow: inset 0 0 0 2px var(--accent); }
 body.lite .mcol2.t, body.lite .week .col.t { background-color: var(--surface-solid); }
 .mcol2.t .ms2 { background-color: var(--surface2); }
 .cal-bar .title { color: var(--on-bg, var(--text)); }
+/* narrow meal boxes: a little less padding, and long words hyphenate instead of splitting anywhere */
+.mcol2 { padding: 0 0.3rem 0.3rem; }
+.ms2 { padding: 0.3rem; margin-top: 0.3rem; }
+.ms2 .mi { font-size: 0.86rem; padding: 0.3rem 0.4rem; line-height: 1.25; word-wrap: normal; overflow-wrap: normal; -webkit-hyphens: auto; -ms-hyphens: auto; hyphens: auto; }
+.ms2 .mi.rec span:last-child { padding: 0.3rem 0.4rem 0.35rem; }

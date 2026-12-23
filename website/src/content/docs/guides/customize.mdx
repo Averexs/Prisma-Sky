@@ -3,11 +3,16 @@ title: Customize the dashboard
 description: Arrange the home screen, pick widgets, and change themes, fonts, tabs and what can be edited on the tablet.
 ---
 
+import { Image } from 'astro:assets';
+import appearance from '../../../assets/screenshots/admin-appearance.png';
+
 ## Home layout
 
 In **Home layout**, drag and resize widgets on a grid (12 × 8 by default; you can change the size and spacing). Click a widget to set its options, for example an agenda for just one child, a particular grocery list, or how long each photo shows.
 
-Widgets **auto-size to their box**: make one bigger and its text and icons grow with it. Compact widgets like Weather fill their space, and lists grow a little and then scroll. Each widget also has its own **Text size** (in %, 100 is normal): raise it to make that widget's text bigger, or lower it to make it smaller, without changing any other widget. It works with auto-size on or off.
+Widgets **auto-size to their box**: each one uses the biggest text that still fits, so make a widget bigger and its text and icons grow with it. Widgets with a set amount of content, like Weather or Countdowns, fill their space. Lists keep their text readable and scroll once they're full; a List widget shows as many items as fit and puts the rest behind a **+ N more** button that opens the whole list. A wide, short Weather widget puts the forecast beside today's weather.
+
+Each widget also has its own **Text size** (in %, 100 is normal). With auto-size on, it sets how big the widget would like to be, and auto-size shrinks it if that wouldn't fit, so nothing gets cut off. With auto-size off, the text size is used as it is.
 
 ### Widgets
 
@@ -31,7 +36,17 @@ Widgets **auto-size to their box**: make one bigger and its text and icons grow 
 
 ## Appearance
 
-Under **Appearance**, choose a theme preset or your own colors, light, dark or automatic mode, the font, text size, how rounded the corners are, and a background photo.
+<Image src={appearance} alt="The Appearance page in the admin console, with the Look and Your own colors cards" widths={[800, 1336]} sizes="(max-width: 50rem) 100vw, 50rem" />
+
+Under **Appearance**:
+
+- **Look:** **Light**, **Dark** or **Auto** (dark during the sleep schedule), one of six color presets (Sky, Mint, Amber, Violet, Rose, Graphite), how see-through the glass panels are, and the font.
+- **Your own colors:** turn it on to pick the exact accent, background, panel and text colors instead of the preset. Turn it off to go back to the preset.
+- **Name, text and shape:** the dashboard's name, the text size, how rounded the corners are, and a background photo, shown softly blurred behind the panels.
+
+The accent color is used for buttons, ticks, progress rings and highlights such as today's date, never for text, so text stays readable with any accent. Titles that sit straight on the background pick dark or white text, whichever reads better. The admin console uses the same look; in Auto it follows the light or dark setting of the device you're using.
+
+Old iPads (iOS 10 and earlier) get a simpler version of the look, with solid panels and no blur, so scrolling stays smooth.
 
 **Menu side** puts the menu on the left or the right of the dashboard. To change it on one screen only, add `?menu=left` or `?menu=right` to that screen's address. On a tall (portrait) screen or a phone, the menu stays along the bottom.
 
@@ -41,10 +56,12 @@ Most other options are under **Admin → Settings**, grouped by topic: date and 
 
 ## Tabs and permissions
 
-Under **Navigation tabs**, show, hide, reorder, rename or change the icon of each tab, and choose whether there's a ⚙️ button for the admin console.
+Under **Navigation tabs**, show, hide, reorder, rename or change the icon of each tab, and choose whether there's a settings (gear) button for the admin console.
 
 **Tablet permissions** on the same page decide what can be changed on the tablet itself, such as adding events, checking off chores, planning meals or editing recipes. Turn things off if the tablet is meant for viewing only.
 
 ## Icons
 
-Every icon in Prisma Sky is an emoji, picked from a searchable list of all standard emoji. The picker only offers emoji your iPad can display. Family members can use a photo instead.
+Prisma Sky uses the [Phosphor](https://phosphoricons.com/) icon set, in one color that follows your theme. When you choose an icon for a chore, reward, list, countdown, recipe or tab, the icon picker shows groups such as Home & chores, Food and Holidays, and its search box covers all 1,500 icons. Weather has its own colorful pictures.
+
+Emoji chosen in versions before 1.30 show as the closest icon; your data isn't changed. Family members show their initials in their color, or a photo if you add one.

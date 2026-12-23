@@ -99,6 +99,13 @@ const MANUAL = {
 };
 const strip = e => e.replace(/[\uFE0F\u200D]|\uD83C[\uDFFB-\uDFFF]/g, '');
 const emojiMap = {};
+// food, so recipes and meals get a fitting picture (these win over the list above)
+Object.assign(MANUAL, {
+  '🍋': 'orange-slice', '🍊': 'orange-slice', '🥗': 'leaf', '🥬': 'leaf', '🍝': 'bowl-steam', '🍜': 'bowl-steam', '🥘': 'cooking-pot', '🍲': 'cooking-pot',
+  '🥚': 'egg', '🍳': 'egg-crack', '🧀': 'cheese', '🍤': 'shrimp', '🐟': 'fish-simple', '🍣': 'fish-simple', '🥕': 'carrot', '🥑': 'avocado', '🌶': 'pepper',
+  '🍿': 'popcorn', '🍰': 'cake', '🎂': 'cake', '🧁': 'cake', '☕': 'coffee', '🥐': 'bread', '🥖': 'bread', '🥯': 'bread', '🥨': 'bread', '🌮': 'pepper', '🌯': 'pepper',
+  '🥞': 'grains', '🧇': 'grains', '🍚': 'grains', '🌾': 'grains', '🍗': 'fork-knife', '🍖': 'fork-knife', '🥩': 'fork-knife', '🥓': 'fork-knife',
+});
 Object.keys(MANUAL).forEach(e => { if (allSet.has(MANUAL[e])) emojiMap[strip(e)] = MANUAL[e]; else console.warn('missing icon for ' + e + ': ' + MANUAL[e]); });
 // automatic: an icon whose name (or a tag) is a word of the emoji's name
 try {

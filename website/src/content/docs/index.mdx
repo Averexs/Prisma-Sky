@@ -28,6 +28,8 @@ import recipe from '../../assets/screenshots/ipad-recipe.png';
 import smarthome from '../../assets/screenshots/ipad-smarthome.png';
 import iphone from '../../assets/screenshots/iphone.png';
 import admin from '../../assets/screenshots/admin-layout.png';
+import homeDark from '../../assets/screenshots/ipad-home-dark.png';
+import appearance from '../../assets/screenshots/admin-appearance.png';
 import v from '../../data/version.json';
 
 <div class="ps-shot">
@@ -38,22 +40,22 @@ import v from '../../data/version.json';
 <div class="ps-stripe"></div>
 
 <CardGrid>
-  <Card title="📅 Shared calendar">
+  <Card title="Shared calendar" icon="seti:clock">
     Bring in Google, iCloud, Outlook, school and sports calendars. Every person gets their own color, with day, week, month and list views.
   </Card>
-  <Card title="✅ Chores & rewards">
+  <Card title="Chores & rewards" icon="approve-check-circle">
     Morning, afternoon and evening routines for each kid. Finished chores earn stars, and stars buy rewards.
   </Card>
-  <Card title="🍽️ Meals & recipes">
+  <Card title="Meals & recipes" icon="open-book">
     Import recipes from almost any website or from RecipeSage, plan the week, and send the ingredients to your grocery list in one tap.
   </Card>
-  <Card title="🛒 Lists">
+  <Card title="Lists" icon="list-format">
     Groceries, to-dos, packing lists and more. Anyone can add to them from the tablet, their phone or the admin console.
   </Card>
-  <Card title="💡 Smart home">
+  <Card title="Smart home" icon="setting">
     Control Home Assistant lights, thermostats, locks, garage doors and cameras, with a layout taken from your own Lovelace dashboard.
   </Card>
-  <Card title="🖼️ Photos & sleep mode">
+  <Card title="Photos & sleep mode" icon="seti:image">
     A family photo frame and screensaver, plus a dim clock or black screen overnight.
   </Card>
 </CardGrid>
@@ -62,12 +64,14 @@ import v from '../../data/version.json';
 <div class="ps-stripe"></div>
 
 <div class="ps-gallery">
+  <figure><Image src={homeDark} alt="The home screen in the dark look" widths={[600, 1000, 1336]} sizes="(max-width: 40rem) 100vw, 32rem" /><figcaption>Light, dark or automatic at night</figcaption></figure>
   <figure><Image src={calendar} alt="Week calendar with color-coded events for each family member" widths={[600, 1000, 1336]} sizes="(max-width: 40rem) 100vw, 32rem" /><figcaption>Week calendar, color-coded by person</figcaption></figure>
   <figure><Image src={chores} alt="Chore chart with a column for each family member" widths={[600, 1000, 1336]} sizes="(max-width: 40rem) 100vw, 32rem" /><figcaption>Chore chart with stars</figcaption></figure>
   <figure><Image src={meals} alt="Weekly meal plan" widths={[600, 1000, 1336]} sizes="(max-width: 40rem) 100vw, 32rem" /><figcaption>Weekly meal plan</figcaption></figure>
   <figure><Image src={recipe} alt="A recipe with servings, ingredients and steps" widths={[600, 1000, 1336]} sizes="(max-width: 40rem) 100vw, 32rem" /><figcaption>Recipes with servings scaling</figcaption></figure>
   <figure><Image src={smarthome} alt="Smart Home tab with Home Assistant lights, thermostat, locks and a camera" widths={[600, 1000, 1336]} sizes="(max-width: 40rem) 100vw, 32rem" /><figcaption>Smart Home with Home Assistant</figcaption></figure>
   <figure><Image src={admin} alt="The admin console's drag-and-drop home screen editor" widths={[600, 1000, 1336]} sizes="(max-width: 40rem) 100vw, 32rem" /><figcaption>Drag-and-drop layout editor</figcaption></figure>
+  <figure><Image src={appearance} alt="The Appearance page: light or dark, color presets, your own colors, glass and font" widths={[600, 1000, 1336]} sizes="(max-width: 40rem) 100vw, 32rem" /><figcaption>Your colors, your font, light or dark</figcaption></figure>
 </div>
 
 <h2 class="ps-section">Made for the iPad in your drawer, or a touchscreen on the wall</h2>
