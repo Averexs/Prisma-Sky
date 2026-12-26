@@ -458,6 +458,7 @@
   function lastTouchTapAt() { return typeof lastTouchTap === 'number' ? lastTouchTap : 0; }
   function render() {
     if (!S.data) return;
+    if (S.cook && S.cook.on && !(S.page === 'recipes' && RC.open)) cookStop();
     // Don't clobber what someone is typing.
     var ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && $('main').contains(ae)) { S.pendingRender = true; return; }
@@ -1839,6 +1840,8 @@
     }
     var k = recipeFactor(r);
     var tools = '<span class="btn" data-a="rc-back">' + ic('caret-left') + 'Recipes</span>';
+    var cooking = cookActive();
+    tools += '<span class="btn cook' + (cooking ? ' on' : '') + '" data-a="rc-cook" aria-pressed="' + cooking + '">' + ic('cooking-pot') + (cooking ? 'Cook mode on' : 'Cook mode') + '</span>';
     var fav = '<span class="btn icon' + (r.favorite ? ' fav-on' : '') + '" data-a="rc-fav" data-x="' + r.id + '" aria-label="Favorite">' + ic('heart', r.favorite ? 'on' : '') + '</span>';
     var actions = (settings().tabletEditing.meals !== false ? '<span class="btn" data-a="rc-plan" data-x="' + r.id + '">' + ic('calendar-plus') + 'Plan meal</span>' : '') +
       (settings().tabletEditing.lists !== false && r.ingredients.length ? '<span class="btn" data-a="rc-tolist" data-x="' + r.id + '">' + ic('shopping-cart') + 'Add to list</span>' : '') +
@@ -2170,6 +2173,41 @@
   A['rc-back'] = function () { RC.open = null; render(); };
   A['rc-tag'] = function (t) { RC.tag = t || ''; render(); };
   A['rc-edit'] = function (id) { var r = RC.cache[id]; if (r) recipeForm(JSON.parse(JSON.stringify(r)), false); };
+  // ---- Cook mode: while a recipe is open, keep the screen on (no screensaver,
+  // no nightly sleep). It ends when you leave the recipe, or after 4 hours.
+  // The server is told every minute, so a Pi's display helper keeps the
+  // monitor on too; phones are asked to keep their screen awake.
+  var COOK_MAX = 4 * 3600000;
+  S.cook = { on: false, since: 0, timer: null, lock: null };
+  function cookActive() { return S.cook.on && S.page === 'recipes' && !!RC.open && Date.now() - S.cook.since < COOK_MAX; }
+  function cookPing(on) { req('POST', '/api/cook', { on: on }, function () {}); }
+  function wakeLock(on) {
+    try {
+      if (on && navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').then(function (l) { S.cook.lock = l; }, function () {});
+      } else if (!on && S.cook.lock) { S.cook.lock.release(); S.cook.lock = null; }
+    } catch (e) {}
+  }
+  function cookStart() {
+    S.cook.on = true; S.cook.since = Date.now(); S.lastInteract = Date.now();
+    if (S.saverMode) hideSaver();
+    cookPing(true); wakeLock(true);
+    clearInterval(S.cook.timer);
+    S.cook.timer = setInterval(function () { if (cookActive()) cookPing(true); else cookStop(); }, 60000);
+  }
+  function cookStop() {
+    if (!S.cook.on) return;
+    S.cook.on = false; clearInterval(S.cook.timer); S.cook.timer = null;
+    cookPing(false); wakeLock(false);
+    S.lastInteract = Date.now(); // the screensaver waits its usual time from now
+    if (S.page === 'recipes' && RC.open) render();
+  }
+  // a phone drops its wake lock when it's hidden; take it again on return
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && cookActive() && !S.cook.lock) wakeLock(true); });
+  A['rc-cook'] = function () {
+    if (cookActive()) { cookStop(); toast('Cook mode off'); }
+    else { cookStart(); render(); toast('Cook mode on: the screen stays on while this recipe is open'); }
+  };
   A['rc-fav'] = function (id) {
     var r = RC.cache[id]; if (!r) return;
     r.favorite = !r.favorite; var s = recipeSum(id); if (s) s.favorite = r.favorite; render();
@@ -2859,6 +2897,7 @@
   }
   function checkSaver() {
     if (!S.data) return;
+    if (S.cook && S.cook.on) { if (cookActive()) { if (S.saverMode) hideSaver(); return; } cookStop(); }
     if (S.phone) { if (S.saverMode) hideSaver(); return; }
     var st = settings(), now = Date.now();
     // When the server knows the household's time zone, it decides (its clock is the

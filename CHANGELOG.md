@@ -4,6 +4,11 @@ All notable changes to Prisma Sky. Versions follow [semantic versioning](https:/
 
 Docker images are published for every version, e.g. `ghcr.io/averexs/prisma-sky:1.3.0`. `:latest` always points to the newest one.
 
+## 1.31.0 — 2026-12-26
+
+### Added
+- **Cook mode on recipes.** Tap **Cook mode** at the top of an open recipe to keep the screen on while you cook: the screensaver and nightly sleep won't start, and a Raspberry Pi's monitor stays on. It turns off when you leave the recipe, tap it again, or after 4 hours. On phones, it also keeps the screen from locking where the browser supports that.
+
 ## 1.30.1 — 2026-12-23
 
 ### Fixed

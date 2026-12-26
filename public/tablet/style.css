@@ -1354,3 +1354,7 @@ body.lite .mcol2.t, body.lite .week .col.t { background-color: var(--surface-sol
 .ms2 { padding: 0.3rem; margin-top: 0.3rem; }
 .ms2 .mi { font-size: 0.86rem; padding: 0.3rem 0.4rem; line-height: 1.25; word-wrap: normal; overflow-wrap: normal; -webkit-hyphens: auto; -ms-hyphens: auto; hyphens: auto; }
 .ms2 .mi.rec span:last-child { padding: 0.3rem 0.4rem 0.35rem; }
+/* Cook mode button on a recipe: filled with the accent while it's on */
+.rc-top .btn.cook { margin-left: 0.5rem; }
+.rc-top .btn.cook.on { background: var(--accent); color: var(--accent-text); border-color: transparent; box-shadow: 0 8px 20px -10px var(--accent); }
+.rc-top .btn.cook.on .ic { color: var(--accent-text); }

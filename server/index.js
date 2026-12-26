@@ -237,10 +237,24 @@ function sleepNow() {
   const inRange = (a, b) => !!(a && b) && (a <= b ? hm >= a && hm < b : hm >= a || hm < b);
   return { s, hm, asleep: !!s.enabled && inRange(s.start, s.end) };
 }
+// Cook mode: a screen with a recipe open asks to stay on. It checks in every
+// minute; a screen that stops checking in (closed, asleep) drops out after
+// 3 minutes. Screens are told apart by address, so a Pi's browser and its
+// display helper (same address) go together.
+const cooking = new Map();
+const screenAddr = req => String(req.ip || '').replace(/^::ffff:/, '');
+const isCooking = req => { const t = cooking.get(screenAddr(req)); return !!t && t > Date.now(); };
+app.post('/api/cook', (req, res) => {
+  const a = screenAddr(req);
+  if (req.body && req.body.on) cooking.set(a, Date.now() + 3 * 60000); else cooking.delete(a);
+  for (const [k, t] of cooking) if (t <= Date.now()) cooking.delete(k);
+  res.json({ ok: true, cooking: cooking.has(a) });
+});
 app.get('/api/display', (req, res) => {
   const { s, hm, asleep } = sleepNow();
+  const cook = isCooking(req);
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ asleep, screenOff: asleep && s.mode === 'off', wakeMinutes: Math.max(1, Math.min(60, Number(s.wakeMinutes) || 2)), sleepAt: s.start || null, wakeAt: s.end || null, time: hm, tz: SERVER_TZ });
+  res.json({ asleep, cooking: cook, screenOff: asleep && s.mode === 'off' && !cook, wakeMinutes: Math.max(1, Math.min(60, Number(s.wakeMinutes) || 2)), sleepAt: s.start || null, wakeAt: s.end || null, time: hm, tz: SERVER_TZ });
 });
 app.get('/api/version', (req, res) => {
   const { hm, asleep } = sleepNow();
